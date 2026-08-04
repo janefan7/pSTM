@@ -55,6 +55,7 @@ mort_rate <- read.csv("mort rate.csv")
 
 # Format population count data
 pop_final <- pop %>%
+  filter(SEX == 0, ORIGIN == 0, RACE == 0) %>%
   group_by(YEAR) %>%
   summarise(across(POP_0:POP_100, ~ sum(.x, na.rm = TRUE)), 
             .groups = "drop") %>%
@@ -67,6 +68,7 @@ pop_final <- pop %>%
 
 # Format birth data
 births_final <- births %>% 
+  filter(RACE_HISP == 0, SEX == 0) %>%
   group_by(YEAR) %>%
   summarise(BIRTHS = sum(BIRTHS, na.rm = TRUE), .groups = "drop") %>%
   select(YEAR, BIRTHS) %>%
@@ -74,6 +76,7 @@ births_final <- births %>%
 
 # Format mortality rate data
 mort_final <- mort_rate %>%
+  filter(NATIVITY == 0, SEX == 0, GROUP == 0) %>%
   group_by(YEAR) %>%
   summarise(across(ASDR_0:ASDR_100, ~ sum(.x, na.rm = TRUE)), 
             .groups = "drop") %>%
@@ -124,6 +127,7 @@ m_r_HS1 <- alpha * outer(
     exp(beta_age * ages),
     exp(beta_ct * (years - base_year))
 )
+# plot m_r_HS1
 r_S1H  <- 0.5   # constant annual rate of becoming Healthy when Sick
 r_S1S2 <- 0.105 # constant annual rate of becoming Sicker when Sick
 hr_S1  <- 3     # hazard ratio of death in Sick vs Healthy 
@@ -160,25 +164,22 @@ m_r_death_S2 <- m_r_death_H * hr_S2 # Age-specific mortality rate in S2
 # 04 Population Distribution --------------------------------------------------
 #******************************************************************************
 # Hypothetical age distribution of Healthy individuals in 2023
-v_p_H_ages_2023 <- c(rep(1, 10), 
-                     seq(1, 0.20, length.out = (n_ages - 10)))
+v_p_H_ages_2023_burn_in <- seq(1, 0.20, length.out = (n_ages))
 # Hypothetical age distribution of Sick individuals in 2023
-v_p_S1_ages_2023 <- c(rep(0, 10), 
-                      0.8*(1 - seq(1, 0.20, length.out = (n_ages - 10))))
+v_p_S1_ages_2023_burn_in <- 0.8*(1 - seq(1, 0.20, length.out = (n_ages)))
 # Hypothetical age distribution of Sicker individuals in 2023
-v_p_S2_ages_2023 <- c(rep(0, 10), 
-                      0.2*(1 - seq(1, 0.20, length.out = (n_ages - 10))))
+v_p_S2_ages_2023_burn_in <- 0.2*(1 - seq(1, 0.20, length.out = (n_ages)))
 
 # Make sure all rows sum to 1
-rowSums(cbind(v_p_H_ages_2023,
-              v_p_S1_ages_2023,
-              v_p_S2_ages_2023))
+rowSums(cbind(v_p_H_ages_2023_burn_in,
+              v_p_S1_ages_2023_burn_in,
+              v_p_S2_ages_2023_burn_in))
 
 # Dataframe for hypothetical age distribution of population by disease status
 df_status_2023 <- data.frame(Age = 0:(n_ages - 1),
-                             Healthy = v_p_H_ages_2023,
-                             Sick = v_p_S1_ages_2023,
-                             Sicker = v_p_S2_ages_2023) %>%
+                             Healthy = v_p_H_ages_2023_burn_in,
+                             Sick = v_p_S1_ages_2023_burn_in,
+                             Sicker = v_p_S2_ages_2023_burn_in) %>%
     pivot_longer(cols = c(Healthy, Sick, Sicker), names_to = "Disease_Status",
                  values_to = "Proportion")
 
@@ -218,14 +219,132 @@ v_newborns <- matrix(data = births_final$births,
                      ncol = n_years, 
                      dimnames = list("newborns", v_names_years))
 
+# Burn-in
+### Initial state matrix ----
+#* Age-specific health state distribution in the first year 
+m_init_burn_in <- cbind(H = v_pop_age_2023*v_p_H_ages_2023_burn_in, 
+                        S1 = v_pop_age_2023*v_p_S1_ages_2023_burn_in, 
+                        S2 = v_pop_age_2023*v_p_S2_ages_2023_burn_in, 
+                        D = 0)
+## Initialize transition probability array for SoC ----
+a_P_SoC_burn_in <- array(0,
+                 dim = c(n_states, n_states, n_ages, n_years),
+                 dimnames = list(v_names_states, v_names_states, v_names_ages,
+                                 v_names_years))
+# From H
+m_tot_rate_H <- m_r_HS1 + m_r_death_H   # total rate of exiting H
+a_P_SoC_burn_in["H","H",,]  <- exp(-m_tot_rate_H)
+a_P_SoC_burn_in["H","S1",,] <- (m_r_HS1 / m_tot_rate_H) * (1 - exp(-m_tot_rate_H))
+a_P_SoC_burn_in["H","D",,]  <- (m_r_death_H / m_tot_rate_H) * (1 - exp(-m_tot_rate_H))
+
+# From S1
+r_S1S2_SoC <- r_S1S2
+m_tot_rate_S1 <- r_S1H + r_S1S2_SoC + m_r_death_S1 # total rate of exiting S1
+a_P_SoC_burn_in["S1","H",,] <- (r_S1H / m_tot_rate_S1) * (1 - exp(-m_tot_rate_S1))
+a_P_SoC_burn_in["S1","S1",,] <- exp(-m_tot_rate_S1)
+a_P_SoC_burn_in["S1","S2",,] <- (r_S1S2_SoC / m_tot_rate_S1) * (1 - exp(-m_tot_rate_S1))
+a_P_SoC_burn_in["S1","D",,] <- (m_r_death_S1 / m_tot_rate_S1) * (1 - exp(-m_tot_rate_S1))
+
+# From S2
+a_P_SoC_burn_in["S2","S2",,] <- exp(-m_r_death_S2)
+a_P_SoC_burn_in["S2","D",,]  <- 1 - exp(-m_r_death_S2)
+
+# From D (absorbing state)
+a_P_SoC_burn_in["D","D",,] <- 1
+
+## Model for SoC ----
+# Initialize population array
+a_M_SoC_burn_in <- array(0,
+                 dim = c(n_ages, n_states, n_years),
+                 dimnames = list(v_names_ages, v_names_states, v_names_years))
+
+# Store initial state matrix in the first row of the population trace array
+a_M_SoC_burn_in[, , 1] <- m_init_burn_in
+
+# Initialize matrix for number of incident cases of S2
+m_new_S2_SoC_burn_in <- matrix(0,
+                       nrow = n_ages,
+                       ncol = n_years,
+                       dimnames = list(v_names_ages, v_names_years))
+
+# Initialize matrix for number of individuals at risk for S2
+m_at_risk_SoC_burn_in <- matrix(0,
+                        nrow = n_ages,
+                        ncol = n_years,
+                        dimnames = list(v_names_ages, v_names_years))
+
+# Simulation loop, for years 2 to n_years (year+1)
+for (year in 1:(n_years - 1)) {
+    
+    # Update influx into population at 1st age (age 0)
+    # Newborns enter Healthy
+    a_M_SoC_burn_in[1, "H", year + 1] <- v_newborns[year + 1]
+    a_M_SoC_burn_in[1, "S1", year + 1] <- 0
+    a_M_SoC_burn_in[1, "S2", year + 1] <- 0
+    a_M_SoC_burn_in[1, "D", year + 1] <- 0
+    
+    # # Simulation loop, for ages 1 to n_ages
+    for (a in 1:(n_ages - 1)) {
+        
+        # Population trace
+      a_M_SoC_burn_in[a + 1, , year + 1] <- a_M_SoC_burn_in[a, , year] %*% a_P_SoC_burn_in[, , a, year]
+        
+        # Incident S2 cases
+        m_new_S2_SoC_burn_in[a, year + 1] <- a_M_SoC_burn_in[a, "S1", year] *
+            a_P_SoC_burn_in["S1", "S2", a, year]
+        
+        # Population at risk
+        m_at_risk_SoC_burn_in[a, year + 1] <- a_M_SoC_burn_in[a, "H", year] + 
+          a_M_SoC_burn_in[a, "S1", year]
+    }
+}
+
+# State occupancy matrices under SoC by age and year
+m_H_SoC_burn_in  <- a_M_SoC_burn_in[, "H", ] # Healthy state
+m_S1_SoC_burn_in <- a_M_SoC_burn_in[, "S1", ] # Sick state S1
+m_S2_SoC_burn_in <- a_M_SoC_burn_in[, "S2", ] # Sicker state S2
+m_D_SoC_burn_in  <- a_M_SoC_burn_in[, "D", ] # Dead state
+
+# Matrix of the total population alive under SoC by age and year
+m_Pop_SoC_burn_in <- m_H_SoC_burn_in + m_S1_SoC_burn_in + m_S2_SoC_burn_in
+
+## Crude prevalence
+# Under SoC
+crude_prev_H_SoC <- colSums(m_H_SoC_burn_in) / colSums(m_Pop_SoC_burn_in)
+crude_prev_S1_SoC <- colSums(m_S1_SoC_burn_in) / colSums(m_Pop_SoC_burn_in)
+crude_prev_S2_SoC <- colSums(m_S2_SoC_burn_in) / colSums(m_Pop_SoC_burn_in)
+
+# Crude incidence under SoC
+crude_inc_S2_SoC <- ifelse(colSums(m_at_risk_SoC_burn_in) > 0,
+                           colSums(m_new_S2_SoC_burn_in) / colSums(m_at_risk_SoC_burn_in),
+                           NA)
+
+# which.max(crude_prev_H_SoC)
+which.min(crude_prev_S1_SoC)
+which.min(crude_prev_S2_SoC)
+which.min(crude_inc_S2_SoC)
+
+lowest_yr <- 2070
+
+# 1. Run the model until crude prevalence for SoC is the lowest
+# 2. Obtain prevalences for H, S1, and S2 at the year at which crude incidence is the lowest
+v_H_SoC_burn_in  <- a_M_SoC_burn_in[, "H", as.character(lowest_yr)] # Healthy state
+v_S1_SoC_burn_in <- a_M_SoC_burn_in[, "S1", as.character(lowest_yr)] # Sick state S1
+v_S2_SoC_burn_in <- a_M_SoC_burn_in[, "S2", as.character(lowest_yr)] # Sicker state S2
+v_D_SoC_burn_in  <- a_M_SoC_burn_in[, "D", as.character(lowest_yr)] # Dead state
+v_Pop_SoC_burn_in <- m_Pop_SoC_burn_in[, as.character(lowest_yr)]
+v_p_H_ages <- as.numeric(v_H_SoC_burn_in / v_Pop_SoC_burn_in)
+v_p_S1_ages <- as.numeric(v_S1_SoC_burn_in / v_Pop_SoC_burn_in)
+v_p_S2_ages <- as.numeric(v_S2_SoC_burn_in / v_Pop_SoC_burn_in)
+
 #******************************************************************************
 # 05 Population Matrices -----------------------------------------------------
 #******************************************************************************
 ### Initial state matrix ----
 #* Age-specific health state distribution in the first year 
-m_init <- cbind(H = v_pop_age_2023*v_p_H_ages_2023, 
-                S1 = v_pop_age_2023*v_p_S1_ages_2023, 
-                S2 = v_pop_age_2023*v_p_S2_ages_2023, 
+m_init <- cbind(H = v_pop_age_2023*v_p_H_ages, 
+                S1 = v_pop_age_2023*v_p_S1_ages, 
+                S2 = v_pop_age_2023*v_p_S2_ages, 
                 D = 0)
 
 ## Initialize transition probability array for SoC ----
@@ -651,7 +770,7 @@ ggplot(df_inc, aes(x = Year)) +
        x = "Year",
        y = "Crude Incidence",
        colour = "") +
-  scale_x_continuous(breaks = seq(2023, 2100, by = 10)) +
+  scale_x_continuous(breaks = seq(2024, 2100, by = 10)) +
   theme_classic() +
   theme(legend.position = "bottom")
 
@@ -893,7 +1012,7 @@ ggplot(df_prev_combined,
 
 # Age-period-cohort (APC) hexamap of S2 prevalence
 source("/Users/janefan/Desktop/hexagon_apc_functions.R") 
-create_hex_apc_plot(m_age_prev_S2_SoC,
+create_hex_apc_plot(m_age_prev_S2_SoC[,10:70],
                     first_age = 0,
                     first_period = n_year_min,
                     interval = 1,
