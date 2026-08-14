@@ -123,11 +123,8 @@ base_year <- 2023
 ages  <- n_age_min:n_age_max
 years <- n_year_min:n_year_max
 
-m_r_HS1 <- alpha * outer(
-    exp(beta_age * ages),
-    exp(beta_ct * (years - base_year))
-)
-# plot m_r_HS1
+m_r_HS1 <- alpha * outer(exp(beta_age * ages), exp(beta_ct * (years - base_year)))
+
 r_S1H  <- 0.5   # constant annual rate of becoming Healthy when Sick
 r_S1S2 <- 0.105 # constant annual rate of becoming Sicker when Sick
 hr_S1  <- 3     # hazard ratio of death in Sick vs Healthy 
@@ -319,12 +316,10 @@ crude_inc_S2_SoC <- ifelse(colSums(m_at_risk_SoC_burn_in) > 0,
                            colSums(m_new_S2_SoC_burn_in) / colSums(m_at_risk_SoC_burn_in),
                            NA)
 
-# which.max(crude_prev_H_SoC)
 which.min(crude_prev_S1_SoC)
 which.min(crude_prev_S2_SoC)
-which.min(crude_inc_S2_SoC)
 
-lowest_yr <- 2070
+lowest_yr <- 2095
 
 # 1. Run the model until crude prevalence for SoC is the lowest
 # 2. Obtain prevalences for H, S1, and S2 at the year at which crude incidence is the lowest
