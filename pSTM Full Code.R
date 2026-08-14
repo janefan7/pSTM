@@ -49,9 +49,9 @@ library(stringr)
 # 02 Load data ----------------------------------------------------------------
 #******************************************************************************
 # Population, birth, and mortality rate projections from the US Census Bureau
-pop <- read.csv("pop.csv")
-births <- read.csv("births.csv")
-mort_rate <- read.csv("mort rate.csv")
+pop <- read.csv("pSTM Data/pop.csv")
+births <- read.csv("pSTM Data/births.csv")
+mort_rate <- read.csv("pSTM Data/mort rate.csv")
 
 # Format population count data
 pop_final <- pop %>%
@@ -123,7 +123,8 @@ base_year <- 2023
 ages  <- n_age_min:n_age_max
 years <- n_year_min:n_year_max
 
-m_r_HS1 <- alpha * outer(exp(beta_age * ages), exp(beta_ct * (years - base_year)))
+m_r_HS1 <- alpha * outer(exp(beta_age * ages), 
+                         exp(beta_ct * (years - base_year)))
 
 r_S1H  <- 0.5   # constant annual rate of becoming Healthy when Sick
 r_S1S2 <- 0.105 # constant annual rate of becoming Sicker when Sick
@@ -545,7 +546,7 @@ m_age_inc_S2_Trt <- ifelse(m_at_risk_Trt > 0,
 
 ## Age-adjusted prevalence and incidence of S2 ----
 # Read in weights for 2000 US Standard Population
-std2000 <- read.csv("std2000.csv")
+std2000 <- read.csv("pSTM Data/std2000.csv")
 
 # Function to compute age-adjusted prevalence and incidence
 age_adjusted_prev_inc <- function(m_H, m_S1, m_S2, 
@@ -1006,7 +1007,7 @@ ggplot(df_prev_combined,
   theme(legend.position = "bottom")
 
 # Age-period-cohort (APC) hexamap of S2 prevalence
-source("/Users/janefan/Desktop/hexagon_apc_functions.R") 
+source("hexagon_apc_functions.R") 
 create_hex_apc_plot(m_age_prev_S2_SoC[,10:70],
                     first_age = 0,
                     first_period = n_year_min,
