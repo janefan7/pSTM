@@ -1,0 +1,258 @@
+################################################################################
+######  Population State-Transition Models (pSTMs): The Sick-Sicker Model  #####
+######  A Matrix Implementation  ###############################################
+################################################################################
+
+#* This code accompanies the manuscript 'A Tutorial on Population State-Transition
+#* Models and their Implementation in R'. We build a Sick-Sicker pSTM that compares
+#* key epidemiological outcomes between a hypothetical Standard of Care (SoC) and
+#* treatment, incorporating population counts, births, and mortality rate data 
+#* from the US Census Bureau for 2023-2100. 
+
+# Authors:
+#* - Jane Fan, MPH (1)
+#* - Fernando Alarid-Escudero, PhD (2) 
+
+# Affiliations: 	
+#* 1 Department of Epidemiology and Population Health, Stanford University School
+#*   of Medicine, Stanford, California, USA
+#* 2 Department of Health Policy, School of Medicine, and Stanford Health Policy, 
+#*   and Freeman-Spogli Institute for International Studies, Stanford University, 
+#*   Stanford, California, USA
+
+#* Please cite the manuscript when using this code
+#* This tutorial used:
+#* R version 4.3.2 (2023-10-31)
+#* Platform: x86_64-apple-darwin20 (64-bit)
+#* Running under: macOS 15.4.1
+#* RStudio: Version 2023.12.0+369 (2023.12.0+369)
+################################################################################
+
+#******************************************************************************
+### MATRIX POPULATION POLICY STATE-TRANSITION MODEL ####
+#******************************************************************************
+
+# Clear memory (removes all the variables from the workspace)
+rm(list = ls()) 
+
+#******************************************************************************
+# 01 Load packages ------------------------------------------------------------
+#******************************************************************************
+
+library(dplyr)
+library(ggplot2)
+library(scales) #for pretty_breaks
+library(tidyr)
+library(stringr)
+
+#******************************************************************************
+# 02 General setup ------------------------------------------------------------
+#******************************************************************************
+# Define the directory where the data files are located
+dir_data <- "data-raw/"
+
+n_age_min  <- 0                   #* youngest modeled age
+n_age_max  <- 100                 #* oldest modeled age class (open: "100+")
+n_year_min <- 2023                #* first calendar year (c_0)
+n_year_max <- 2100                #* last calendar year
+
+v_names_ages   <- paste0(n_age_min:n_age_max, "_yo")
+v_names_years  <- as.character(n_year_min:n_year_max)
+v_names_states <- c("H", "S1", "S2", "D")
+v_names_alive  <- c("H", "S1", "S2")
+
+n_ages   <- length(v_names_ages)     # number of age classes  (n_A = 101)
+n_years  <- length(v_names_years)    # number of calendar years (78)
+n_cycles <- n_years - 1              # number of transitions   (n_T = 77)
+n_states <- length(v_names_states)   # number of health states (n_S = 4)
+n_t_cycle_length <- 1                # cycle length, in years (Delta t)
+
+v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0) # new births are born into H
+#******************************************************************************
+# 03 Load and format data -----------------------------------------------------
+#******************************************************************************
+
+# Population, birth, and mortality rate projections from the US Census Bureau
+df_pop       <- read.csv(paste0(dir_data, "pop.csv"))
+df_births    <- read.csv(paste0(dir_data, "births.csv"))
+df_mort_rate <- read.csv(paste0(dir_data, "mort rate.csv"))
+df_std2000   <- read.csv(paste0(dir_data, "std2000.csv"))
+
+# Census population counts by age and year (total sex / origin / race)
+v_sel_pop <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
+m_pop_census <- t(as.matrix(df_pop[v_sel_pop, paste0("POP_", n_age_min:n_age_max)]))
+dimnames(m_pop_census) <- list(v_names_ages, v_names_years)
+
+# Birth data
+df_births_final <- df_births %>% 
+  filter(RACE_HISP == 0, SEX == 0) %>%
+  group_by(YEAR) %>%
+  summarise(BIRTHS = sum(BIRTHS, na.rm = TRUE), .groups = "drop") %>%
+  select(YEAR, BIRTHS) %>%
+  rename(year = YEAR, births = BIRTHS)
+
+# Census age-specific all-cause death rates by age and year
+v_sel_mort <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0)
+m_r_death_all <- t(as.matrix(df_mort_rate[v_sel_mort, 
+                                          paste0("ASDR_", n_age_min:n_age_max)]))
+dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
+
+# Age distribution of the US population in 2023
+df_pop_init <- df_pop_final %>%
+  filter(year == 2023) %>%
+  mutate(age = as.factor(age))
+
+# Vector of 2023 US population counts
+v_pop_age_2023 <- df_pop$population
+
+# Births by year in the US
+v_newborns <- matrix(data = df_births_final$births, 
+                     nrow = 1, 
+                     ncol = n_years, 
+                     dimnames = list("newborns", v_names_years))
+
+#******************************************************************************
+# 04 Model parameters ---------------------------------------------------------
+#******************************************************************************
+# Disease onset: Gompertz in age, log-linear in calendar year
+r_HS1_birth  <- 0.001            #* onset rate at age 0        (alpha)
+r_HS1_age100 <- 0.15             #* onset rate at age 100
+n_beta_age   <- log(r_HS1_age100 / r_HS1_birth) / (n_age_max - n_age_min)
+n_beta_year  <- log(1.01)        #* 1% relative increase per calendar year
+
+m_r_HS1 <- r_HS1_birth * outer(exp(n_beta_age  * (n_age_min:n_age_max)),
+                               exp(n_beta_year * (0:(n_years - 1))))
+dimnames(m_r_HS1) <- list(v_names_ages, v_names_years)
+
+r_S1H       <- 0.500             #* recovery rate      S1 -> H
+r_S1S2      <- 0.105             #* progression rate   S1 -> S2
+hr_S1       <- 3                 #* HR of death in S1 vs. H
+hr_S2       <- 10                #* HR of death in S2 vs. H
+hr_S1S2_Trt <- 0.6               #* treatment effect on S1 -> S2
+
+m_r_death_H  <- m_r_death_all
+m_r_death_S1 <- m_r_death_H * hr_S1
+m_r_death_S2 <- m_r_death_H * hr_S2
+delta_t <- n_t_cycle_length
+
+#******************************************************************************
+# 05 Run model ----------------------------------------------------------------
+#******************************************************************************
+# 05.1 Create transition probability arrays
+## SoC
+a_P_SoC <- array(0,
+                 dim = c(n_states, n_states, n_ages, n_years),
+                 dimnames = list(v_names_states, v_names_states, 
+                                 v_names_ages, v_names_years))
+### From H: competing risks between onset and death
+m_r_H_tot <- m_r_HS1 + m_r_death_H # total rate of exiting H
+a_P_SoC["H", "H",  , ] <- exp(-m_r_H_tot * delta_t)
+a_P_SoC["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
+a_P_SoC["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
+### From S1: competing risks between recovery, progression and death
+m_r_S1_tot  <- r_S1H + r_S1S2 + m_r_death_S1
+a_P_SoC["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+a_P_SoC["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
+a_P_SoC["S1", "S2", , ] <- (r_S1S2   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+a_P_SoC["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+### From S2: death is the only exit
+a_P_SoC["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
+a_P_SoC["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
+### From D: absorbing
+a_P_SoC["D", "D", , ] <- 1
+
+## Treatment
+a_P_Trt <- array(0,
+                 dim = c(n_states, n_states, n_ages, n_years),
+                 dimnames = list(v_names_states, v_names_states, 
+                                 v_names_ages, v_names_years))
+### From H: competing risks between onset and death
+m_r_H_tot <- m_r_HS1 + m_r_death_H # total rate of exiting H
+a_P_Trt["H", "H",  , ] <- exp(-m_r_H_tot * delta_t)
+a_P_Trt["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
+a_P_Trt["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
+### From S1: competing risks between recovery, progression and death
+r_S1S2_Trt  <- r_S1S2 * hr_S1S2_Trt
+m_r_S1_tot  <- r_S1H + r_S1S2 + m_r_death_S1
+a_P_Trt["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+a_P_Trt["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
+a_P_Trt["S1", "S2", , ] <- (r_S1S2   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+a_P_Trt["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+### From S2: death is the only exit
+a_P_Trt["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
+a_P_Trt["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
+### From D: absorbing
+a_P_Trt["D", "D", , ] <- 1
+
+# 05.2 Burn-in
+# Load `f_burn_in` function from R/functions.R file to obtain initial population 
+# after burn in period
+source("R/functions.R")
+m_init <- f_burn_in(a_P = a_P_SoC, v_pop_target = m_pop_census[, 1],
+                    v_newborns_burn_in = v_newborns[1], n_burn = 200)
+
+# 05.3 Run pSTM for SoC and Trt
+## Initialize population trace arrays [age, state, year]
+a_M_SoC <- array(0, 
+                 dim = c(n_ages, n_states, n_years),
+                 dimnames = list(v_names_ages, v_names_states, v_names_years))
+a_M_Trt <- array(0, 
+                 dim = c(n_ages, n_states, n_years),
+                 dimnames = list(v_names_ages, v_names_states, v_names_years))
+
+## Store initial state matrix in the first row of the population trace array 
+## using the population after burn-in period
+a_M_SoC[, , 1] <- m_init
+a_M_Trt[, , 1] <- m_init
+
+## Initialize transition dynamics array 
+## a_TR[age, from, to, t] = number of individuals aged `age` in year t who make
+## the transition from -> to during cycle t. AGE AND YEAR ARE BOTH INDEXED AT
+## THE START OF THE CYCLE, matching the definition of N^inc(a, c_t) in the text.
+a_TR_SoC <- array(0, dim = c(n_ages, n_states, n_states, n_years),
+                  dimnames = list(v_names_ages, v_names_states,
+                                  v_names_states, v_names_years))
+a_TR_Trt <- array(0, dim = c(n_ages, n_states, n_states, n_years),
+                  dimnames = list(v_names_ages, v_names_states,
+                                  v_names_states, v_names_years))
+
+## Run the model
+n_P_years <- dim(a_P_SoC)[4]  # 1 => time-invariant rates
+### Simulation loop over calendar years
+for (year in 1:n_cycles) { # year <- 2
+  
+  t_P <- if (n_P_years == 1) 1 else year
+  
+  # Newborns enter the youngest age class in the birth state, Healthy in this example
+  a_M_SoC[1, , year + 1]  <- v_newborns[year + 1] * v_birth_state
+  a_M_Trt[1, , year + 1]  <- v_newborns[year + 1] * v_birth_state
+  
+  # Simulation loop, for ages 1 to n_ages
+  for (a in 1:(n_ages)) { # a <- 1
+    # State vector of age class a at the start of the cycle
+    v_from_SoC <- a_M_SoC[a, , year]
+    v_from_TrT <- a_M_Trt[a, , year]
+    
+    # Destination state vector: m(a, c_t) %*% P(a, c_t), the manuscript's
+    # aging equation written literally.
+    v_dest_SoC <- as.vector(v_from_SoC %*% a_P_SoC[, , a, t_P])
+    v_dest_Trt <- as.vector(v_from_TrT %*% a_P_Trt[, , a, t_P])
+    
+    # Transition counts: element [r, s] is the number of individuals who move
+    # from state r to state s. Multiplying the matrix by v_from scales row r
+    # by m_r(a, c_t), because R recycles down the columns. Note that
+    # colSums() of this matrix equals v_dest.
+    a_TR_SoC[a, , , year] <- v_from_TrT * a_P_SoC[, , a, t_P]
+    a_TR_Trt[a, , , year] <- v_from_TrT * a_P_Trt[, , a, t_P]
+    
+    # Survivors age one year. Individuals in the oldest class stay in it if
+    # it is open-ended ("n_A - 1 and over"); otherwise they leave the model.
+    if (a < n_ages) {
+      a_M_SoC[a + 1, , year + 1]  <- a_M_SoC[a + 1, , year + 1] + v_dest_SoC
+      a_M_Trt[a + 1, , year + 1]  <- a_M_Trt[a + 1, , year + 1] + v_dest_Trt
+    } else {
+      a_M_SoC[n_ages, , year + 1] <- a_M_SoC[n_ages, , year + 1] + v_dest_SoC
+      a_M_Trt[n_ages, , year + 1] <- a_M_Trt[n_ages, , year + 1] + v_dest_Trt
+    }
+  }
+}
