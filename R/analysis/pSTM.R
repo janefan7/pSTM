@@ -97,11 +97,6 @@ m_r_death_all <- t(as.matrix(df_mort_rate[v_sel_mort,
                                           paste0("ASDR_", n_age_min:n_age_max)]))
 dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
 
-# Age distribution of the US population in 2023
-df_pop_init <- df_pop_final %>%
-  filter(year == 2023) %>%
-  mutate(age = as.factor(age))
-
 # Vector of 2023 US population counts
 v_pop_age_2023 <- df_pop$population
 
@@ -184,10 +179,12 @@ a_P_Trt["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
 ### From D: absorbing
 a_P_Trt["D", "D", , ] <- 1
 
+# Load post-processing functions
+source("R/functions.R")
+
 # 05.2 Burn-in
 # Load `f_burn_in` function from R/functions.R file to obtain initial population 
 # after burn in period
-source("R/functions.R")
 m_init <- f_burn_in(a_P = a_P_SoC, v_pop_target = m_pop_census[, 1],
                     v_newborns_burn_in = v_newborns[1], n_burn = 200)
 
@@ -216,7 +213,7 @@ a_TR_Trt <- array(0, dim = c(n_ages, n_states, n_states, n_years),
                   dimnames = list(v_names_ages, v_names_states,
                                   v_names_states, v_names_years))
 
-## Run the model
+# 05.3 Burn-in
 n_P_years <- dim(a_P_SoC)[4]  # 1 => time-invariant rates
 ### Simulation loop over calendar years
 for (year in 1:n_cycles) { # year <- 2
@@ -256,3 +253,14 @@ for (year in 1:n_cycles) { # year <- 2
     }
   }
 }
+# Store outputs in a list by strategy
+l_SoC <- list(a_M = a_M_SoC, 
+              a_TR = a_TR_SoC)
+l_Trt <- list(a_M = a_M_Trt, 
+              a_TR = a_TR_Trt)
+
+#******************************************************************************
+# 06 Generate outcomes --------------------------------------------------------
+#******************************************************************************
+l_out_SoC <- f_outcomes(l_SoC)
+l_out_Trt <- f_outcomes(l_Trt)
