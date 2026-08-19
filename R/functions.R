@@ -164,3 +164,55 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
   dimnames(m_out) <- list(v_names_ages, v_names_states)
   return(m_out)
 }
+
+## Epidemiological outcomes
+# All outcomes indexed by age and year AT THE START of the cycle.
+f_outcomes <- function(l_pstm, v_states_dis = "S2", v_states_risk = "S1",
+                       s_from = "S1", s_to = "S2") {
+  a_M  <- l_pstm$a_M
+  a_TR <- l_pstm$a_TR
+  n_T  <- dim(a_TR)[4]
+  
+  m_alive <- apply(a_M[, v_names_alive, , drop = FALSE], c(1, 3), sum)
+  m_dis   <- apply(a_M[, v_states_dis,  , drop = FALSE], c(1, 3), sum)
+  
+  m_prev_age <- m_dis / m_alive                     # age-specific
+  v_prev_crude <- colSums(m_dis) / colSums(m_alive) # crude
+  
+  m_inc_n  <- a_TR[, s_from, s_to, ]                # incident cases
+  m_risk_n <- apply(a_M[, v_states_risk, 1:n_T, drop = FALSE], c(1, 3), sum)
+  #* person-time at risk: start-of-cycle count minus half of the exits
+  m_exits  <- m_risk_n - apply(a_TR[, v_states_risk, v_states_risk, , drop = FALSE],
+                               c(1, 4), sum)
+  m_py     <- m_risk_n - 0.5 * m_exits
+  
+  m_inc_age    <- m_inc_n / m_py
+  v_inc_crude  <- colSums(m_inc_n) / colSums(m_py)
+  m_inc_age[!is.finite(m_inc_age)] <- NA
+  
+  m_deaths <- apply(a_TR[, v_names_alive, "D", , drop = FALSE], c(1, 4), sum)
+  
+  return(list(m_prev_age = m_prev_age, v_prev_crude = v_prev_crude,
+              m_inc_age = m_inc_age,   v_inc_crude  = v_inc_crude,
+              m_inc_n = m_inc_n, m_py = m_py,
+              m_alive = m_alive, m_dis = m_dis, m_deaths = m_deaths))
+}
+
+# Direct age standardization as a matrix product
+# m_G is a (n_groups x n_ages) indicator matrix that collapses single years of
+# age into the standard-population age groups: group counts = m_G %*% counts.
+f_create_m_G <- function(df_std2000) {
+  v_breaks <- c(-1, 0, 1, 4, 5, 8, 9, 11, 14, 17, 19, 24, 29, 34,
+                39, 44, 49, 54, 59, 64, 69, 74, 79, 84, Inf)
+  v_grp <- cut(n_age_min:n_age_max, breaks = v_breaks,
+               labels = df_std2000$age_group, right = TRUE)
+  m_G <- outer(df_std2000$age_group, as.character(v_grp), "==") * 1
+  dimnames(m_G) <- list(df_std2000$age_group, v_names_ages)
+  return(m_G)
+}
+
+f_age_adjust <- function(m_num, m_den, m_G, v_w) {
+  m_rate_g <- (m_G %*% m_num) / (m_G %*% m_den)
+  m_rate_g[!is.finite(m_rate_g)] <- NA
+  return(colSums(m_rate_g * v_w, na.rm = TRUE))
+}
