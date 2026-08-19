@@ -171,7 +171,7 @@ r_S1S2_Trt  <- r_S1S2 * hr_S1S2_Trt
 m_r_S1_tot  <- r_S1H + r_S1S2_Trt + m_r_death_S1
 a_P_Trt["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
 a_P_Trt["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
-a_P_Trt["S1", "S2", , ] <- (r_S1S2   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+a_P_Trt["S1", "S2", , ] <- (r_S1S2_Trt   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
 a_P_Trt["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
 ### From S2: death is the only exit
 a_P_Trt["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
@@ -263,8 +263,10 @@ l_Trt <- list(a_M = a_M_Trt,
 # 06 Generate outcomes --------------------------------------------------------
 #******************************************************************************
 # 06.1 Age-specific and crude prevalence and incidence
-l_out_SoC <- f_outcomes(l_SoC)
-l_out_Trt <- f_outcomes(l_Trt)
+l_out_SoC <- f_outcomes(l_SoC, v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                        s_from = "S1", s_to = "S2")
+l_out_Trt <- f_outcomes(l_Trt, v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                        s_from = "S1", s_to = "S2")
 
 # 06.2 Standardization weights
 m_G <- f_create_m_G(df_std2000)
@@ -281,6 +283,12 @@ v_inc_adj_Trt  <- f_age_adjust(m_num = l_out_Trt$m_inc_n,
                                m_den = l_out_Trt$m_py,  m_G, v_w)
 
 # Plot prevalence by strategy
-plot(v_prev_adj_SoC*100 ~ v_names_years, 
+plot(v_prev_adj_SoC*100 ~ v_names_years, ylim = c(0, 4),
      xlab = " Years", ylab = "Age-adjsuted prevalence (%)")
 points(v_prev_adj_Trt*100 ~ v_names_years, col = "red")
+
+# Plot incidence by strategy
+plot(v_inc_adj_SoC[-length(v_names_years)]*100 ~ v_names_years[-length(v_names_years)], 
+     ylim = c(0, 0.35),
+     xlab = " Years", ylab = "Age-adjsuted Incidence (per 100)")
+points(v_inc_adj_Trt*100 ~ v_names_years, col = "red")
