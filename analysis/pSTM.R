@@ -213,10 +213,10 @@ a_TR_Trt <- array(0, dim = c(n_ages, n_states, n_states, n_years),
                   dimnames = list(v_names_ages, v_names_states,
                                   v_names_states, v_names_years))
 
-# 05.3 Burn-in
+
 n_P_years <- dim(a_P_SoC)[4]  # 1 => time-invariant rates
 ### Simulation loop over calendar years
-for (year in 1:n_cycles) { # year <- 2
+for (year in 1:n_cycles) { # year <- 1
   
   t_P <- if (n_P_years == 1) 1 else year
   
@@ -239,7 +239,7 @@ for (year in 1:n_cycles) { # year <- 2
     # from state r to state s. Multiplying the matrix by v_from scales row r
     # by m_r(a, c_t), because R recycles down the columns. Note that
     # colSums() of this matrix equals v_dest.
-    a_TR_SoC[a, , , year] <- v_from_TrT * a_P_SoC[, , a, t_P]
+    a_TR_SoC[a, , , year] <- v_from_SoC * a_P_SoC[, , a, t_P]
     a_TR_Trt[a, , , year] <- v_from_TrT * a_P_Trt[, , a, t_P]
     
     # Survivors age one year. Individuals in the oldest class stay in it if
@@ -253,6 +253,7 @@ for (year in 1:n_cycles) { # year <- 2
     }
   }
 }
+
 # Store outputs in a list by strategy
 l_SoC <- list(a_M = a_M_SoC, 
               a_TR = a_TR_SoC)
