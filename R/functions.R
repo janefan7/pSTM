@@ -21,12 +21,12 @@ f_create_transition_array <- function(m_r_HS1,
   
   ## From H: competing risks between onset and death
   m_r_H_tot <- m_r_HS1 + m_r_death_H   # total rate of exiting H
-  a_P["H", "H", , ]  <- exp(-m_r_H_tot)
+  a_P["H", "H", , ]  <- exp(-m_r_H_tot * delta_t)
   a_P["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
   a_P["H", "D", , ]  <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
   
-  # From S1: competing risks between recovery, progression and death
-  r_S1S2_str <- r_S1S2 * hr_S1S2_Trt
+  # From S1: competing risks between recovery, progression, and death
+  r_S1S2_str <- r_S1S2 * hr_S1S2_Trt # progression rate S1 -> S2 under treatment
   m_r_S1_tot <- r_S1H + r_S1S2_str + m_r_death_S1 # total rate of exiting S1
   a_P["S1", "H", , ]  <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot  * delta_t))
   a_P["S1", "S1", , ] <- exp(-m_r_S1_tot  * delta_t)
@@ -65,8 +65,8 @@ f_run_pop_model <- function(a_P,
   # Obtain number of states, ages, and years from the transition probability array
   n_states  <- dim(a_P)[1]
   n_ages    <- dim(a_P)[3]
-  n_cycles  <- length(v_newborns)
-  n_years   <- n_cycles - 1
+  n_years  <- length(v_newborns)
+  n_cycles <- n_years - 1
   n_P_years <- dim(a_P)[4]        # 1 => time-invariant rates
   # Obtain names of states, ages, and years from the transition probability array
   v_names_states <- dimnames(a_P)[[1]]
@@ -75,25 +75,26 @@ f_run_pop_model <- function(a_P,
   
   ## Population trace array: [age, state, year]
   a_M <- array(0, 
-               dim = c(n_ages, n_states, n_cycles),
+               dim = c(n_ages, n_states, n_years),
                dimnames = list(v_names_ages, v_names_states, v_names_years))
   
-  # Store the initial state matrix in the first row of the array
+  # Store the initial state matrix in the first calendar year of the array
   a_M[, , 1] <- m_init
   
-  ## Transition-count array: [age, from, to, cycle]
+  ## Transition-count array: [age, from, to, t]
   # Age and year are indexed at the START of the cycle, matching the
   # definition of N^inc(a, c_t) in the manuscript.
   a_TR <- NULL
   if (track_transitions) {
     a_TR <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
                   dimnames = list(v_names_ages, v_names_states,
-                                  v_names_states, v_names_years))
+                                  v_names_states, v_names_years[1:n_cycles]))
   }
   
-  # Simulation loop over calendar years
-  for (year in 1:n_years) { # year <- 1
+  # Simulation loop over calendar-year cycles
+  for (year in 1:n_cycles) { # year <- 1
     
+    # Index for transition probability array (may be time-varying)
     t_P <- if (n_P_years == 1) 1 else year
     
     # Newborns enter the youngest age class in the birth state, Healthy in this example
@@ -111,12 +112,12 @@ f_run_pop_model <- function(a_P,
       
       # Transition counts: element [r, s] is the number of individuals who move
       # from state r to state s. Multiplying the matrix by v_from scales row r
-      # by m_r(a, c_t), because R recycles down the columns. Note that
-      # colSums() of this matrix equals v_dest.
+      # by m_r(a, c_t) (element-wise multiplication), because R recycles down the 
+      # columns. Note that colSums() of this matrix equals v_dest.
       if (track_transitions) a_TR[a, , , year] <- v_from * a_P[, , a, t_P]
       
       # Survivors age one year. Individuals in the oldest class stay in it if
-      # it is open-ended ("n_A - 1 and over"); otherwise they leave the model.
+      # it is open-ended (e.g., "n_A - 1 and over"); otherwise, they leave the model.
       if (a < n_ages) {
         a_M[a + 1, , year + 1]  <- a_M[a + 1, , year + 1] + v_dest
       } else if (open_top) {
@@ -150,12 +151,13 @@ f_run_pop_model <- function(a_P,
 # model to its stationary age x state structure, then rescales that structure to
 # the observed year-1 age distribution. Unlike taking the profile from a later
 # calendar year, this returns a state distribution that is consistent with the
-# rates that will actually be applied in the first modelled year.
+# rates that will actually be applied in the first modeled year.
 f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
   a_P_1  <- a_P[, , , 1, drop = FALSE]
   m_init <- cbind(v_pop_target, 0, 0, 0)
-  m_end  <- f_run_pop_model(a_P_1, m_init, rep(v_newborns_burn_in, n_burn + 1),
-                       track = FALSE)$a_M[, , n_burn + 1]
+  m_end  <- f_run_pop_model(a_P_1, m_init, v_newborns = rep(v_newborns_burn_in, n_burn + 1),
+                            v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                            open_top = TRUE, track_transitions = FALSE)$a_M[, , n_burn + 1]
   m_prop <- m_end[, v_names_alive] / rowSums(m_end[, v_names_alive])
   m_out  <- cbind(v_pop_target * m_prop[, "H"],
                   v_pop_target * m_prop[, "S1"],
