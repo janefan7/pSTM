@@ -327,7 +327,8 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment", linetype = "Treatment")) +
   facet_wrap(~Year) +
-  labs(x = "Age (in years)", y = "Age-specific prevalence (%)", color = "Strategy") +
+  labs(x = "Age (in years)", y = "Age-specific prevalence (%)", color = "Strategy",
+       linetype = "Strategy") +
   scale_linetype_manual(values = c("Standard of Care" = "solid", "Treatment" = "dashed")) +
   ylim(0, 12) +
   theme_minimal()
@@ -421,4 +422,5 @@ create_hex_apc_plot(l_out_SoC$m_prev_age,
                     scale_units = "Proportions",
                     label_size = 0.4,
                     zoom_factor = 1)
+
 
