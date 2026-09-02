@@ -410,14 +410,15 @@ ggplot(data = data.frame(
   ) +
   theme_minimal()
 
-# Plot age-specific prevalence in hexagon APC plot
+# Plot prevalence in hexagon APC plot
 source("hexagon_apc_functions.R") 
 create_hex_apc_plot(l_out_SoC$m_prev_age,
                     first_age = 0,
                     first_period = n_year_min,
                     interval = 1,
                     isoline_interval = 5,
-                    title_text = "Prevalence of Sicker (S2) State",
+                    title_text = "",
                     scale_units = "Proportions",
                     label_size = 0.4,
                     zoom_factor = 1)
+
