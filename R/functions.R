@@ -159,10 +159,10 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
                             v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
                             open_top = TRUE, track_transitions = FALSE)$a_M[, , n_burn + 1]
   m_prop <- m_end[, v_names_alive] / rowSums(m_end[, v_names_alive])
-  m_out  <- cbind(v_pop_target * m_prop[, "H"],
-                  v_pop_target * m_prop[, "S1"],
-                  v_pop_target * m_prop[, "S2"],
-                  0)
+  m_out  <- cbind(H = v_pop_target * m_prop[, "H"],
+                  S1 = v_pop_target * m_prop[, "S1"],
+                  S2 = v_pop_target * m_prop[, "S2"],
+                  D = 0)
   dimnames(m_out) <- list(v_names_ages, v_names_states)
   return(m_out)
 }
