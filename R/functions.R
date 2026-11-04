@@ -74,7 +74,7 @@ f_run_pop_model <- function(a_P,
   v_names_years <- names(v_newborns)
   
   ## Define number of cycles for later calculation of survival measures
-  max_tau <- min(n_ages, n_cycles)
+  max_tau <- min(n_ages - 1, n_cycles)
   tau <- 0:max_tau
   
   ## Population trace array: [age, state, year]
@@ -193,8 +193,10 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
 # All outcomes indexed by age and year AT THE START of the cycle.
 f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cycle_length = 1,
                        v_states_dis = "S2", v_states_risk = "S1", s_from = "S1", s_to = "S2") {
-  max_tau <- min(n_ages, n_cycles) # max number of cycles for survival measures
+  max_tau <- min(n_ages - 1, n_cycles) # max number of cycles for survival measures
   tau <- 0:max_tau
+  ages <- 0:(n_ages - 1)
+  max_age <- n_ages - 1
   delta_t <- n_t_cycle_length
   a_M  <- l_pstm$a_M
   a_M_synthetic <- l_pstm$a_M_synthetic # synthetic population trace array for period-specific survival
@@ -223,7 +225,7 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   
   #* birth cohort-specific survival for cohort defined by specified birth year
   alive_init_birth <- sum(a_M[1, v_names_alive, birth_year])
-  m_alive_tau_birth <- apply(a_M[tau + 1, v_names_alive, birth_year + tau, 
+  m_alive_tau_birth <- apply(a_M[1 + tau, v_names_alive, birth_year + tau, 
                            drop = FALSE], c(1,3), sum)
   v_alive_tau_birth <- diag(m_alive_tau_birth)
   v_birth_surv <- v_alive_tau_birth / alive_init_birth
@@ -231,15 +233,15 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   #* period-specific survival using age-specific transition probabilities from
   #* specified calendar year (fixed; period_year)
   alive_init_period <- sum(a_M_synthetic[1, v_names_alive, period_year])
-  v_alive_tau_period <- apply(a_M_synthetic[tau + 1, v_names_alive, period_year,
+  v_alive_tau_period <- apply(a_M_synthetic[1 + ages, v_names_alive, period_year,
                                             drop = FALSE], 1, sum)
   v_period_surv <- v_alive_tau_period / alive_init_period
   
   #* restricted life expectancy for birth cohort-specific and period-specific survival
   restr_le_birth <- delta_t*(sum(v_birth_surv) - 
-                               0.5*(v_birth_surv[1] + v_birth_surv[max_tau + 1]))
+                               0.5*(v_birth_surv[1] + v_birth_surv[1 + max_tau]))
   restr_le_period <- delta_t*(sum(v_period_surv) - 
-                                0.5*(v_period_surv[1] + v_period_surv[max_tau + 1]))
+                                0.5*(v_period_surv[1] + v_period_surv[1 + max_age]))
     
   return(list(m_prev_age = m_prev_age, v_prev_crude = v_prev_crude,
               m_inc_age = m_inc_age,   v_inc_crude  = v_inc_crude,
@@ -261,7 +263,7 @@ f_create_m_G <- function(df_std2000) {
                labels = df_std2000$age_group, right = TRUE)
   m_G <- outer(df_std2000$age_group, as.character(v_grp), "==") * 1
   dimnames(m_G) <- list(df_std2000$age_group, v_names_ages)
-  return(m_G) to 
+  return(m_G) 
 }
 
 f_age_adjust <- function(m_num, m_den, m_G, v_w) {
