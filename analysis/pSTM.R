@@ -196,10 +196,6 @@ a_M_Trt <- array(0,
 a_M_SoC[, , 1] <- m_init
 a_M_Trt[, , 1] <- m_init
 
-## Define number of cycles for later calculation of survival measures
-max_tau <- min(n_ages, n_cycles)
-tau <- 0:max_tau
-
 ## Initialize synthetic population trace array for period-specific survival
 a_M_SoC_synthetic <- array(0, 
                            dim = c(n_ages, n_states, n_years),
@@ -329,7 +325,13 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
   geom_line(aes(y = Prevalence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment")) +
   labs(x = "Year", y = "Crude prevalence (%)", color = "Strategy") +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
+        legend.justification = c("left", "top"),
+        legend.background = element_blank(),
+        text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot crude incidence of Sicker state by strategy
 ggplot(data = data.frame(
@@ -344,7 +346,11 @@ ggplot(data = data.frame(
     y = "Crude incidence (per 1,000 person-years)",
     color = "Strategy"
   ) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "none",
+        text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot age-specific prevalence of Sicker state by strategy and for select years 
 # (2023, 2050, 2075, 2100)
@@ -360,11 +366,13 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment", linetype = "Treatment")) +
   facet_wrap(~Year) +
-  labs(x = "Age (in years)", y = "Age-specific prevalence (%)", color = "Strategy",
+  labs(x = "Age (years)", y = "Age-specific prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
   scale_linetype_manual(values = c("Standard of Care" = "solid", "Treatment" = "dashed")) +
   ylim(0, 12) +
-  theme_minimal()
+  theme_minimal() +
+  theme(axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot difference in age-specific prevalence of Sicker state between strategies for select years
 # (2023, 2050, 2075, 2100)
@@ -378,10 +386,12 @@ ggplot(data = data.frame(
 ), aes(x = Age)) +
   geom_line(aes(y = Prevalence_diff)) +
   facet_wrap(~Year) +
-  labs(x = "Age (in years)", 
+  labs(x = "Age (years)", 
        y = "Difference in age-specific prevalence\nbetween Standard of Care and Treatment (%)") +
   ylim(0, 4) +
-  theme_minimal()
+  theme_minimal() +
+  theme(axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot age-specific incidence of Sicker state by strategy and for select years 
 # (2023, 2050, 2075, 2099)
@@ -396,9 +406,11 @@ ggplot(data = data.frame(
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
   facet_wrap(~Year) +
-  labs(x = "Age (in years)", y = "Age-specific incidence (per 1,000 person-years)", 
+  labs(x = "Age (years)", y = "Age-specific incidence (per 1,000 person-years)", 
        color = "Strategy") +
-  theme_minimal()
+  theme_minimal() +
+  theme(axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot age-adjusted prevalence of Sicker state by strategy
 ggplot(data = data.frame(Year = as.numeric(v_names_years), 
@@ -407,9 +419,13 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
        aes(x = Year)) +
   geom_line(aes(y = Prevalence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment")) +
-  labs(x = "Years", y = "Age-adjusted prevalence (%)", color = "Strategy") +
+  labs(x = "Year", y = "Age-adjusted prevalence (%)", color = "Strategy") +
   ylim(0, 4) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "none",
+        text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot age-adjusted incidence of Sicker state by strategy
 ggplot(data = data.frame(
@@ -420,12 +436,16 @@ ggplot(data = data.frame(
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
   labs(
-    x = "Years",
-    y = "Age-adjusted incidence (per 1,000 person-years)",
+    x = "Year",
+    y = "Age-adjusted incidence\n(per 1,000 person-years)",
     color = "Strategy"
   ) +
   ylim(0, 4) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "none",
+        text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
 
 # Plot birth cohort-specific survival by strategy
 ggplot(data = data.frame(
