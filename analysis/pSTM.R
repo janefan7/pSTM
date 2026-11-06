@@ -412,6 +412,24 @@ ggplot(data = data.frame(
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 
+# Plot difference in age-specific incidence of Sicker state between strategies for select years
+# (2023, 2050, 2075, 2099)
+ggplot(data = data.frame(
+  Age = rep(n_age_min:n_age_max, times = 4),
+  Incidence_diff = c(l_out_SoC$m_inc_age[, "2023"] - l_out_Trt$m_inc_age[, "2023"],
+                     l_out_SoC$m_inc_age[, "2050"] - l_out_Trt$m_inc_age[, "2050"],
+                     l_out_SoC$m_inc_age[, "2075"] - l_out_Trt$m_inc_age[, "2075"],
+                     l_out_SoC$m_inc_age[, "2099"] - l_out_Trt$m_inc_age[, "2099"])*1000,
+  Year = rep(c("2023", "2050", "2075", "2099"), each = n_ages)
+), aes(x = Age)) +
+  geom_line(aes(y = Incidence_diff)) +
+  facet_wrap(~Year) +
+  labs(x = "Age (years)", y = "Difference in age-specific incidence (per 1,000 person-years)
+       between Standard of Care and Treatment") +
+  theme_minimal() +
+  theme(axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
+
 # Plot age-adjusted prevalence of Sicker state by strategy
 ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = v_prev_adj_SoC*100, 
@@ -430,8 +448,8 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
 # Plot age-adjusted incidence of Sicker state by strategy
 ggplot(data = data.frame(
   Year = as.numeric(v_names_years[-length(v_names_years)]),
-  Incidence_SoC = v_inc_adj_SoC * 1000,
-  Incidence_Trt = v_inc_adj_Trt * 1000), 
+  Incidence_SoC = v_inc_adj_SoC*1000,
+  Incidence_Trt = v_inc_adj_Trt*1000), 
   aes(x = Year)) +
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
@@ -460,7 +478,7 @@ ggplot(data = data.frame(
 
 # Plot period-specific survival by strategy
 ggplot(data = data.frame(
-  Age = 0:77,
+  Age = 0:100,
   Period_surv_SoC = l_out_SoC$v_period_surv,
   Period_surv_Trt = l_out_Trt$v_period_surv),
   aes(x = Age)) +
@@ -469,43 +487,55 @@ ggplot(data = data.frame(
   labs(x = "Age", y = "Period-specific survival", color = "Strategy") +
   theme_minimal()
 
-# Plot age-specific prevalence of Sicker state for Standard of Care & Treatment in Hexamap
-source("hexagon_apc_functions.R") 
-create_hex_apc_plot(l_out_SoC$m_prev_age,
-                    first_age = 0,
-                    first_period = n_year_min,
-                    interval = 1,
-                    isoline_interval = 5,
-                    title_text = "",
-                    scale_units = "",
-                    label_size = 0.4,
-                    zoom_factor = 1)
-create_hex_apc_plot(l_out_Trt$m_prev_age,
-                    first_age = 0,
-                    first_period = n_year_min,
-                    interval = 1,
-                    isoline_interval = 5,
-                    title_text = "",
-                    scale_units = "",
-                    label_size = 0.4,
-                    zoom_factor = 1)
+# Hexamap: age-specific prevalence of Sicker state for SoC & Treatment
+library("hexamap")
+hexamap(l_out_SoC$m_prev_age*100,
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Age-specific prevalence under SoC (%)",
+        label_size = 0.6)
+hexamap(l_out_Trt$m_prev_age*100,
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Age-specific prevalence under Treatment (%)",
+        label_size = 0.6)
+hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age)*100, # absolute difference
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Difference in\nage-specific prevalence (%)",
+        label_size = 0.6)
 
-# Plot age-specific incidence of Sicker state for Standard of Care & Treatment in Hexamap
-create_hex_apc_plot(l_out_SoC$m_inc_age,
-                    first_age = 0,
-                    first_period = n_year_min,
-                    interval = 1,
-                    isoline_interval = 5,
-                    title_text = "",
-                    scale_units = "",
-                    label_size = 0.4,
-                    zoom_factor = 1)
-create_hex_apc_plot(l_out_Trt$m_inc_age,
-                    first_age = 0,
-                    first_period = n_year_min,
-                    interval = 1,
-                    isoline_interval = 5,
-                    title_text = "",
-                    scale_units = "",
-                    label_size = 0.4,
-                    zoom_factor = 1)
+# Hexamap: age-specific incidence of Sicker state for SoC & Treatment
+hexamap(l_out_SoC$m_inc_age*1000,
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Age-specific incidence\n(per 1,000 person-years)\nunder SoC",
+        label_size = 0.6)
+hexamap(l_out_Trt$m_inc_age*1000,
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Age-specific incidence\n(per 1,000 person-years)\nunder Treatment",
+        label_size = 0.6)
+hexamap((l_out_SoC$m_inc_age - l_out_Trt$m_inc_age)*1000, # absolute difference
+        first_age = 0,
+        first_period = n_year_min,
+        interval = 1,
+        isoline_interval = 5,
+        title_text = "",
+        scale_units = "Difference in\nage-specific incidence\n(per 1,000 person-years)",
+        label_size = 0.6)
