@@ -317,7 +317,7 @@ v_inc_adj_Trt  <- f_age_adjust(m_num = l_out_Trt$m_inc_n,
                                m_den = l_out_Trt$m_py,  m_G, v_w)
 
 # 06.4 Visualizations
-# Plot crude prevalence of Sicker state by strategy
+# Plot crude prevalence of Sicker state by strategy and year
 ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = l_out_SoC$v_prev_crude*100, 
                          Prevalence_Trt = l_out_Trt$v_prev_crude*100), 
@@ -333,7 +333,7 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 
-# Plot crude incidence of Sicker state by strategy
+# Plot crude incidence of Sicker state by strategy and year
 ggplot(data = data.frame(
   Year = as.numeric(v_names_years[-length(v_names_years)]),
   Incidence_SoC = l_out_SoC$v_inc_crude * 1000,
@@ -368,14 +368,15 @@ ggplot(data = data.frame(
   facet_wrap(~Year) +
   labs(x = "Age (years)", y = "Age-specific prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
-  scale_linetype_manual(values = c("Standard of Care" = "solid", "Treatment" = "dashed")) +
+  scale_linetype_manual(values = c("Standard of Care" = "solid", 
+                                   "Treatment" = "dashed")) +
   ylim(0, 12) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 
-# Plot difference in age-specific prevalence of Sicker state between strategies for select years
-# (2023, 2050, 2075, 2100)
+# Plot difference in age-specific prevalence of Sicker state between strategies 
+# for select years (2023, 2050, 2075, 2100)
 ggplot(data = data.frame(
   Age = rep(n_age_min:n_age_max, times = 4),
   Prevalence_diff = c(l_out_SoC$m_prev_age[, "2023"] - l_out_Trt$m_prev_age[, "2023"], 
@@ -412,8 +413,8 @@ ggplot(data = data.frame(
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 
-# Plot difference in age-specific incidence of Sicker state between strategies for select years
-# (2023, 2050, 2075, 2099)
+# Plot difference in age-specific incidence of Sicker state between strategies 
+# for select years (2023, 2050, 2075, 2099)
 ggplot(data = data.frame(
   Age = rep(n_age_min:n_age_max, times = 4),
   Incidence_diff = c(l_out_SoC$m_inc_age[, "2023"] - l_out_Trt$m_inc_age[, "2023"],
@@ -464,6 +465,41 @@ ggplot(data = data.frame(
         text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
+
+# Plot number of incident Sicker cases by strategy and year
+v_inc_cases_SoC <- colSums(l_out_SoC$m_inc_n) # incident cases under SoC by year
+v_inc_cases_Trt <- colSums(l_out_Trt$m_inc_n) # incident cases under Trt by year
+
+ggplot(data = data.frame(
+  Year = as.numeric(v_names_years[-length(v_names_years)]),
+  Incident_cases_SoC = v_inc_cases_SoC,
+  Incident_cases_Trt = v_inc_cases_Trt), 
+  aes(x = Year)) +
+  geom_line(aes(y = Incident_cases_SoC, color = "Standard of Care")) +
+  geom_line(aes(y = Incident_cases_Trt, color = "Treatment")) +
+  labs(x = "Year", y = "Number of incident cases", color = "Strategy") +
+  theme_minimal() +
+  theme(text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
+
+# Plot population size by strategy and year
+v_pop_SoC <- colSums(l_out_SoC$m_alive) # living population under SoC by year
+v_pop_Trt <- colSums(l_out_Trt$m_alive) # living population under Trt by year
+
+ggplot(data = data.frame(
+  Year = as.numeric(v_names_years),
+  Pop_SoC = v_pop_SoC,
+  Pop_Trt = v_pop_Trt), 
+  aes(x = Year)) +
+  geom_line(aes(y = Pop_SoC, color = "Standard of Care")) +
+  geom_line(aes(y = Pop_Trt, color = "Treatment")) +
+  labs(x = "Year", y = "Total population size", color = "Strategy") +
+  theme_minimal() +
+  theme(text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
+
 
 # Plot birth cohort-specific survival by strategy
 ggplot(data = data.frame(
