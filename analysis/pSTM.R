@@ -104,7 +104,7 @@ dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
 # 04 Model parameters ---------------------------------------------------------
 #******************************************************************************
 # Disease onset: Gompertz in age, log-linear in calendar year
-r_HS1_birth  <- 0.001            #* onset rate at age 0        (alpha)
+r_HS1_birth  <- 0.001            #* onset rate at age 0 (alpha)
 r_HS1_age100 <- 0.15             #* onset rate at age 100
 n_beta_age   <- log(r_HS1_age100 / r_HS1_birth) / (n_age_max - n_age_min)
 n_beta_year  <- log(1.01)        #* 1% relative increase per calendar year
@@ -196,16 +196,8 @@ a_M_Trt <- array(0,
 a_M_SoC[, , 1] <- m_init
 a_M_Trt[, , 1] <- m_init
 
-## Initialize synthetic population trace array for period-specific survival
-a_M_SoC_synthetic <- array(0, 
-                           dim = c(n_ages, n_states, n_years),
-                           dimnames = list(v_names_ages, v_names_states, v_names_years))
-a_M_Trt_synthetic <- array(0, 
-                           dim = c(n_ages, n_states, n_years),
-                           dimnames = list(v_names_ages, v_names_states, v_names_years))
-l_init <- 1 ## period life table initialized with starting value
-a_M_SoC_synthetic[1, ,] <- l_init*v_birth_state ## all individuals born Healthy 
-a_M_Trt_synthetic[1, ,] <- l_init*v_birth_state
+## Period life table initialized with starting value
+l_init <- 1 
 
 ## Initialize transition dynamics array 
 ## a_TR[age, from, to, t] = number of individuals aged `age` in year t who make
@@ -217,14 +209,6 @@ a_TR_SoC <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
 a_TR_Trt <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
                   dimnames = list(v_names_ages, v_names_states,
                                   v_names_states, v_names_years[1:n_cycles]))
-
-## Initialize synthetic transition dynamics array for period-specific survival
-a_TR_SoC_synthetic <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                          dimnames = list(v_names_ages, v_names_states,
-                                          v_names_states, v_names_years[1:n_cycles]))
-a_TR_Trt_synthetic <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                            dimnames = list(v_names_ages, v_names_states,
-                                            v_names_states, v_names_years[1:n_cycles]))
 
 n_P_years <- dim(a_P_SoC)[4]  # 1 => time-invariant rates
 ### Simulation loop over calendar-year cycles
@@ -242,15 +226,11 @@ for (year in 1:n_cycles) { # year <- 1
     # State vector of age class a at the start of the cycle
     v_from_SoC <- a_M_SoC[a, , year]
     v_from_Trt <- a_M_Trt[a, , year]
-    v_from_SoC_synthetic <- a_M_SoC_synthetic[a, , year] ## synthetic state vector for SoC
-    v_from_Trt_synthetic <- a_M_Trt_synthetic[a, , year] ## synthetic state vector for Trt
     
     # Destination state vector: m(a, c_t) %*% P(a, c_t), the manuscript's
     # aging equation written literally.
     v_dest_SoC <- as.vector(v_from_SoC %*% a_P_SoC[, , a, t_P])
     v_dest_Trt <- as.vector(v_from_Trt %*% a_P_Trt[, , a, t_P])
-    v_dest_SoC_synthetic <- as.vector(v_from_SoC_synthetic %*% a_P_SoC[, , a, t_P])
-    v_dest_Trt_synthetic <- as.vector(v_from_Trt_synthetic %*% a_P_Trt[, , a, t_P])
     
     # Transition counts: element [r, s] is the number of individuals who move
     # from state r to state s. Multiplying the matrix by v_from scales row r
@@ -258,16 +238,12 @@ for (year in 1:n_cycles) { # year <- 1
     # columns. Note that colSums() of this matrix equals v_dest.
     a_TR_SoC[a, , , year] <- v_from_SoC * a_P_SoC[, , a, t_P]
     a_TR_Trt[a, , , year] <- v_from_Trt * a_P_Trt[, , a, t_P]
-    a_TR_SoC_synthetic[a, , , year] <- v_from_SoC_synthetic * a_P_SoC[, , a, t_P]
-    a_TR_Trt_synthetic[a, , , year] <- v_from_Trt_synthetic * a_P_Trt[, , a, t_P]
     
     # Survivors age one year. Individuals in the oldest class stay in it if
     # it is open-ended (e.g., "n_A - 1 and over"); otherwise, they leave the model.
     if (a < n_ages) {
       a_M_SoC[a + 1, , year + 1]  <- a_M_SoC[a + 1, , year + 1] + v_dest_SoC
       a_M_Trt[a + 1, , year + 1]  <- a_M_Trt[a + 1, , year + 1] + v_dest_Trt
-      a_M_SoC_synthetic[a + 1, , year] <- v_dest_SoC_synthetic 
-      a_M_Trt_synthetic[a + 1, , year] <- v_dest_Trt_synthetic 
     } else {
       a_M_SoC[n_ages, , year + 1] <- a_M_SoC[n_ages, , year + 1] + v_dest_SoC
       a_M_Trt[n_ages, , year + 1] <- a_M_Trt[n_ages, , year + 1] + v_dest_Trt
@@ -276,31 +252,95 @@ for (year in 1:n_cycles) { # year <- 1
 }
 
 # Store outputs in a list by strategy
-l_SoC <- list(a_M = a_M_SoC, a_M_synthetic = a_M_SoC_synthetic,
-              a_TR = a_TR_SoC, a_TR_synthetic = a_TR_SoC_synthetic)
-l_Trt <- list(a_M = a_M_Trt, a_M_synthetic = a_M_Trt_synthetic,
-              a_TR = a_TR_Trt, a_TR_synthetic = a_TR_Trt_synthetic)
+l_SoC <- list(a_M = a_M_SoC,
+              a_TR = a_TR_SoC)
+l_Trt <- list(a_M = a_M_Trt,
+              a_TR = a_TR_Trt)
+
+# 05.4 Obtain synthetic population traces for period-specific survival and life expectancy
+## Initialize synthetic population trace array
+a_M_SoC_synthetic <- array(0, 
+                           dim = c(n_ages, n_states, n_years),
+                           dimnames = list(v_names_ages, v_names_states, v_names_years))
+a_M_Trt_synthetic <- array(0, 
+                           dim = c(n_ages, n_states, n_years),
+                           dimnames = list(v_names_ages, v_names_states, v_names_years))
+
+a_M_SoC_synthetic[1, ,] <- l_init*v_birth_state ## all individuals born Healthy 
+a_M_Trt_synthetic[1, ,] <- l_init*v_birth_state
+
+## Initialize synthetic transition-counts array
+a_TR_SoC_synthetic <- array(0,
+                            dim = c(n_ages, n_states, n_states, n_years),
+                            dimnames = list(v_names_ages, v_names_states,
+                                            v_names_states, v_names_years))
+a_TR_Trt_synthetic <- array(0,
+                            dim = c(n_ages, n_states, n_states, n_years),
+                            dimnames = list(v_names_ages, v_names_states,
+                                            v_names_states, v_names_years))
+
+### Simulation loop over all years
+for (year in 1:n_years) { 
+  
+  # Index for transition probability array (may be time-varying)
+  t_P <- if (n_P_years == 1) 1 else year 
+  
+  # Simulation loop, for ages 1 to n_ages
+  for (a in 1:(n_ages)) {
+    # State vector of age class a at the start of the cycle 
+    # under fixed calendar year transition rates
+    v_from_SoC_synthetic <- a_M_SoC_synthetic[a, , year]
+    v_from_Trt_synthetic <- a_M_Trt_synthetic[a, , year]
+    
+    # Destination state vector
+    v_dest_SoC_synthetic <- as.vector(v_from_SoC_synthetic %*% a_P_SoC[, , a, t_P])
+    v_dest_Trt_synthetic <- as.vector(v_from_Trt_synthetic %*% a_P_Trt[, , a, t_P])
+    
+    # Transition counts
+    a_TR_SoC_synthetic[a, , , year] <- v_from_SoC_synthetic * a_P_SoC[, , a, t_P]
+    a_TR_Trt_synthetic[a, , , year] <- v_from_Trt_synthetic * a_P_Trt[, , a, t_P]
+    
+    # Advance age while holding calendar year fixed
+    if (a < n_ages) {
+      a_M_SoC_synthetic[a + 1, , year] <- v_dest_SoC_synthetic 
+      a_M_Trt_synthetic[a + 1, , year] <- v_dest_Trt_synthetic 
+    }
+  }
+}
+
+# Store outputs in a list by strategy
+l_SoC$a_M_synthetic <- a_M_SoC_synthetic
+l_SoC$a_TR_synthetic <- a_TR_SoC_synthetic
+l_Trt$a_M_synthetic <- a_M_Trt_synthetic
+l_Trt$a_TR_synthetic <- a_TR_Trt_synthetic
 
 #******************************************************************************
 # 06 Generate outcomes --------------------------------------------------------
 #******************************************************************************
-# 06.1 Crude and age-specific prevalence and incidence + survival outcomes
-l_out_SoC <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, period_year = 1,
-                        n_t_cycle_length = 1,
-                        v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                        s_from = "S1", s_to = "S2")
-l_out_Trt <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, period_year = 1,
-                        n_t_cycle_length = 1,
-                        v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                        s_from = "S1", s_to = "S2")
-l_out_SoC$v_birth_surv
-l_out_SoC$v_period_surv
-l_out_SoC$restr_le_birth
-l_out_SoC$restr_le_period
-l_out_Trt$v_birth_surv
-l_out_Trt$v_period_surv
-l_out_Trt$restr_le_birth
-l_out_Trt$restr_le_period
+# 06.1 Crude and age-specific prevalence and incidence + survival + 
+# restricted life expectancy outcomes
+# Using 2023 transition rates 
+l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, 
+                             period_year = 1, n_t_cycle_length = 1,
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                             s_from = "S1", s_to = "S2")
+l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
+                             period_year = 1, n_t_cycle_length = 1,
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                             s_from = "S1", s_to = "S2")
+
+# Using 2100 transition rates
+l_out_SoC_2100 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, 
+                             period_year = n_years, n_t_cycle_length = 1,
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                             s_from = "S1", s_to = "S2")
+l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
+                             period_year = n_years, n_t_cycle_length = 1,
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
+                             s_from = "S1", s_to = "S2")
+
+l_out_SoC <- l_out_SoC_2023
+l_out_Trt <- l_out_Trt_2023
 
 # 06.2 Standardization weights
 m_G <- f_create_m_G(df_std2000)
@@ -341,11 +381,8 @@ ggplot(data = data.frame(
   aes(x = Year)) + ylim(0,5) +
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
-  labs(
-    x = "Year",
-    y = "Crude incidence (per 1,000 person-years)",
-    color = "Strategy"
-  ) +
+  labs(x = "Year", y = "Crude incidence (per 1,000 person-years)",
+       color = "Strategy") +
   theme_minimal() +
   theme(legend.position = "none",
         text = element_text(size = 18),
@@ -454,11 +491,8 @@ ggplot(data = data.frame(
   aes(x = Year)) +
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
-  labs(
-    x = "Year",
-    y = "Age-adjusted incidence\n(per 1,000 person-years)",
-    color = "Strategy"
-  ) +
+  labs(x = "Year", y = "Age-adjusted incidence\n(per 1,000 person-years)",
+       color = "Strategy") +
   ylim(0, 4) +
   theme_minimal() +
   theme(legend.position = "none",
@@ -499,7 +533,6 @@ ggplot(data = data.frame(
   theme(text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
-
 
 # Plot birth cohort-specific survival by strategy
 ggplot(data = data.frame(
