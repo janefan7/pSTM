@@ -176,7 +176,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
     # Simulation loop, for ages 1 to n_ages
     for (a in 1:n_ages) {
       
-    # Synthetic state vector at age a under fixed calendar year transition rates
+    # State vector at age a under fixed calendar year transition rates
     v_from_synthetic <- a_M_synthetic[a, , year]
     
     # Destination state vector
