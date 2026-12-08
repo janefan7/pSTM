@@ -1,6 +1,6 @@
 ### Main functions for the pSTM ###
 
-#### 04.1 Transition probability array (competing risks) -----------------------
+## Transition probability array (competing risks)
 #* Returns a_P[from, to, age, year]. Rows sum to 1 by construction.
 f_create_transition_array <- function(m_r_HS1,
                                       m_r_death_H,
@@ -19,7 +19,7 @@ f_create_transition_array <- function(m_r_HS1,
   m_r_death_S2 <- m_r_death_H * hr_S2
   delta_t <- n_t_cycle_length
   
-  ## From H: competing risks between onset and death
+  # From H: competing risks between onset and death
   m_r_H_tot <- m_r_HS1 + m_r_death_H   # total rate of exiting H
   a_P["H", "H", , ]  <- exp(-m_r_H_tot * delta_t)
   a_P["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
@@ -73,11 +73,11 @@ f_run_pop_model <- function(a_P,
   v_names_ages <- dimnames(a_P)[[3]]
   v_names_years <- names(v_newborns)
   
-  ## Define number of cycles for later calculation of survival measures
+  # Define number of cycles for later calculation of survival measures
   max_tau <- min(n_ages - 1, n_cycles)
   tau <- 0:max_tau
   
-  ## Population trace array: [age, state, year]
+  # Population trace array: [age, state, year]
   a_M <- array(0, 
                dim = c(n_ages, n_states, n_years),
                dimnames = list(v_names_ages, v_names_states, v_names_years))
@@ -85,23 +85,12 @@ f_run_pop_model <- function(a_P,
   # Store the initial state matrix in the first calendar year of the array
   a_M[, , 1] <- m_init
   
-  ## Initialize synthetic population trace array for period-specific survival
-  a_M_synthetic <- array(0, 
-               dim = c(n_ages, n_states, n_years),
-               dimnames = list(v_names_ages, v_names_states, v_names_years))
-  l_init <- 1
-  a_M_synthetic[1, ,] <- l_init*v_birth_state
-  
-  ## Transition-count array: [age, from, to, t]
+  # Transition-count array: [age, from, to, t]
   # Age and year are indexed at the START of the cycle, matching the
   # definition of N^inc(a, c_t) in the manuscript.
   a_TR <- NULL
-  a_TR_synthetic <- NULL ## Initialize synthetic transition count array
   if (track_transitions) {
     a_TR <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                  dimnames = list(v_names_ages, v_names_states,
-                                  v_names_states, v_names_years[1:n_cycles]))
-    a_TR_synthetic <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
                   dimnames = list(v_names_ages, v_names_states,
                                   v_names_states, v_names_years[1:n_cycles]))
   }
@@ -120,26 +109,21 @@ f_run_pop_model <- function(a_P,
       
       # State vector of age class a at the start of the cycle
       v_from <- a_M[a, , year]
-      v_from_synthetic <- a_M_synthetic[a, , year] ## synthetic state vector
       
       # Destination state vector: m(a, c_t) %*% P(a, c_t), the manuscript's
       # aging equation written literally.
       v_dest <- as.vector(v_from %*% a_P[, , a, t_P])
-      v_dest_synthetic <- as.vector(v_from_synthetic %*% a_P[, , a, t_P]) 
       
       # Transition counts: element [r, s] is the number of individuals who move
       # from state r to state s. Multiplying the matrix by v_from scales row r
       # by m_r(a, c_t) (element-wise multiplication), because R recycles down the 
       # columns. Note that colSums() of this matrix equals v_dest.
       if (track_transitions) a_TR[a, , , year] <- v_from * a_P[, , a, t_P]
-      if (track_transitions) a_TR_synthetic[a, , , year] <- v_from_synthetic * 
-        a_P[, , a, t_P]
       
       # Survivors age one year. Individuals in the oldest class stay in it if
       # it is open-ended (e.g., "n_A - 1 and over"); otherwise, they leave the model.
       if (a < n_ages) {
         a_M[a + 1, , year + 1]  <- a_M[a + 1, , year + 1] + v_dest
-        a_M_synthetic[a + 1, , year] <- v_dest_synthetic
       } else if (open_top) {
         a_M[n_ages, , year + 1] <- a_M[n_ages, , year + 1] + v_dest
       }
@@ -149,9 +133,7 @@ f_run_pop_model <- function(a_P,
   
   # Return results in a list
   list(a_M  = a_M,
-       a_M_synthetic = a_M_synthetic,
-       a_TR = a_TR,
-       a_TR_synthetic = a_TR_synthetic)
+       a_TR = a_TR)
 }
 
 # Test running the population STM under SoC and treatment
@@ -167,6 +149,53 @@ f_run_pop_model <- function(a_P,
 #                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0),
 #                            open_top          = TRUE,
 #                            track_transitions = TRUE)
+
+
+## Synthetic population traces for period-specific survival and life expectancy
+f_run_pop_model_synthetic <- function(a_P, v_newborns, 
+                                      v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                                      open_top = TRUE) {
+  # Initialize synthetic population trace array for period-specific survival
+  a_M_synthetic <- array(0,
+                         dim = c(n_ages, n_states, n_years),
+                         dimnames = list(v_names_ages, v_names_states, v_names_years))
+  l_init <- 1
+  a_M_synthetic[1, , ] <- l_init * v_birth_state
+
+  # Initialize synthetic transition-count arrays
+  a_TR_synthetic <- array(0,
+                          dim = c(n_ages, n_states, n_states, n_years),
+                          dimnames = list(v_names_ages, v_names_states,
+                                          v_names_states, v_names_years))
+
+  # Simulation loop over all years
+  for (year in 1:n_years) {
+    # Index for transition probability array (may be time-varying)
+    t_P <- if (n_P_years == 1) 1 else year
+    
+    # Simulation loop, for ages 1 to n_ages
+    for (a in 1:n_ages) {
+      
+    # Synthetic state vector at age a under fixed calendar year transition rates
+    v_from_synthetic <- a_M_synthetic[a, , year]
+    
+    # Destination state vector
+    v_dest_synthetic <- as.vector(v_from_synthetic %*% a_P[, , a, t_P])
+    
+    # Transition counts
+    a_TR_synthetic[a, , , year] <- v_from_synthetic * a_P[, , a, t_P]
+    
+    # Advance age while holding calendar year fixed
+    if (a < n_ages) {
+      a_M_synthetic[a + 1, , year] <- v_dest_synthetic
+    }
+  }
+  }
+  
+  # Return results in a list
+  list(a_M_synthetic = a_M_synthetic,
+       a_TR_synthetic = a_TR_synthetic)
+}
 
 ## Function to burn-in the model
 # Freezes year-1 transition probabilities and a constant birth stream, runs the
@@ -192,7 +221,7 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
 ## Epidemiological outcomes
 # All outcomes indexed by age and year AT THE START of the cycle.
 f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cycle_length = 1,
-                       v_states_dis = "S2", v_states_risk = "S1", s_from = "S1", s_to = "S2") {
+                       v_states_dis = "S2", v_states_risk = c("H", "S1"), s_from = "S1", s_to = "S2") {
   max_tau <- min(n_ages - 1, n_cycles) # max number of cycles for survival measures
   tau <- 0:max_tau
   ages <- 0:(n_ages - 1)
@@ -216,7 +245,6 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   m_exits  <- m_risk_n - apply(a_TR[, v_states_risk, v_states_risk, , drop = FALSE],
                                c(1, 4), sum)
   m_py     <- m_risk_n - 0.5 * m_exits
-  
   m_inc_age    <- m_inc_n / m_py
   v_inc_crude  <- colSums(m_inc_n) / colSums(m_py)
   m_inc_age[!is.finite(m_inc_age)] <- NA
@@ -237,23 +265,40 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
                                             drop = FALSE], 1, sum)
   v_period_surv <- v_alive_tau_period / alive_init_period
   
+  #* retain state-specific life-table columns to calculate state-specific period survival
+  m_alive_tau_period <- a_M_synthetic[1 + ages, v_names_alive, period_year]
+  m_period_surv_state <- m_alive_tau_period / alive_init_period
+  
   #* restricted life expectancy for birth cohort-specific and period-specific survival
   restr_le_birth <- delta_t*(sum(v_birth_surv) - 
                                0.5*(v_birth_surv[1] + v_birth_surv[1 + max_tau]))
   restr_le_period <- delta_t*(sum(v_period_surv) - 
                                 0.5*(v_period_surv[1] + v_period_surv[1 + max_age]))
-    
-  return(list(m_prev_age = m_prev_age, v_prev_crude = v_prev_crude,
-              m_inc_age = m_inc_age,   v_inc_crude  = v_inc_crude,
-              m_inc_n = m_inc_n, m_py = m_py,
-              m_alive = m_alive, m_dis = m_dis, m_deaths = m_deaths,
+
+  #* state-specific restricted period life expectancy
+  v_restr_le_period_state <- delta_t*(colSums(m_period_surv_state) -
+                                        0.5*(m_period_surv_state[1, ] +
+                                               m_period_surv_state[1 + max_age, ]))
+  
+  #* return results in a list
+  return(list(m_prev_age = m_prev_age, 
+              v_prev_crude = v_prev_crude,
+              m_inc_age = m_inc_age,
+              v_inc_crude = v_inc_crude,
+              m_inc_n = m_inc_n,
+              m_py = m_py,
+              m_alive = m_alive, 
+              m_dis = m_dis, 
+              m_deaths = m_deaths,
               v_birth_surv = v_birth_surv,
               v_period_surv = v_period_surv,
+              m_period_surv_state = m_period_surv_state,
               restr_le_birth = restr_le_birth,
-              restr_le_period = restr_le_period))
+              restr_le_period = restr_le_period,
+              v_restr_le_period_state = v_restr_le_period_state))
 }
 
-# Direct age adjustment/standardization as a matrix product
+## Direct age adjustment/standardization as a matrix product
 # m_G is a (n_groups x n_ages) indicator matrix that collapses single years of
 # age into the standard-population age groups: group counts = m_G %*% counts.
 f_create_m_G <- function(df_std2000) {
