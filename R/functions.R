@@ -150,11 +150,9 @@ f_run_pop_model <- function(a_P,
 #                            open_top          = TRUE,
 #                            track_transitions = TRUE)
 
-
-## Synthetic population traces for period-specific survival and life expectancy
+## Synthetic population arrays for period-specific survival and life expectancy
 f_run_pop_model_synthetic <- function(a_P, v_newborns, 
-                                      v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
-                                      open_top = TRUE) {
+                                      v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0)) {
   # Initialize synthetic population trace array for period-specific survival
   a_M_synthetic <- array(0,
                          dim = c(n_ages, n_states, n_years),
@@ -196,6 +194,17 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
   list(a_M_synthetic = a_M_synthetic,
        a_TR_synthetic = a_TR_synthetic)
 }
+
+# Test obtaining the synthetic population arrays under SoC and treatment
+# l_synthetic_SoC <- f_run_pop_model_synthetic(a_P_SoC,
+#                            v_newborns,
+#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
+# l_synthetic_Trt <- f_run_pop_model_synthetic(a_P_Trt,
+#                            v_newborns,
+#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
+
+# l_SoC <- c(l_out_SoC, l_synthetic_SoC)
+# l_Trt <- c(l_out_Trt, l_synthetic_Trt)
 
 ## Function to burn-in the model
 # Freezes year-1 transition probabilities and a constant birth stream, runs the
