@@ -134,12 +134,12 @@ a_P_SoC <- array(0,
                  dimnames = list(v_names_states, v_names_states, 
                                  v_names_ages, v_names_years))
 ### From H: competing risks between onset and death
-m_r_H_tot <- m_r_HS1 + m_r_death_H # total rate of exiting H
+m_r_H_tot              <- m_r_HS1 + m_r_death_H # total rate of exiting H
 a_P_SoC["H", "H",  , ] <- exp(-m_r_H_tot * delta_t)
 a_P_SoC["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
 a_P_SoC["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
 ### From S1: competing risks between recovery, progression, and death
-m_r_S1_tot  <- r_S1H + r_S1S2 + m_r_death_S1 # total rate of exiting S1
+m_r_S1_tot              <- r_S1H + r_S1S2 + m_r_death_S1 # total rate of exiting S1
 a_P_SoC["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
 a_P_SoC["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
 a_P_SoC["S1", "S2", , ] <- (r_S1S2   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
@@ -342,6 +342,34 @@ l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
 l_out_SoC <- l_out_SoC_2023
 l_out_Trt <- l_out_Trt_2023
 
+l_out_SoC$v_prev_crude # crude prevalence
+l_out_Trt$v_prev_crude
+l_out_SoC$v_inc_crude # crude incidence
+l_out_Trt$v_inc_crude
+l_out_SoC$m_prev_age # age-specific prevalence
+l_out_Trt$m_prev_age
+l_out_SoC$m_inc_age # age-specific incidence
+l_out_Trt$m_inc_age
+l_out_SoC$v_period_surv # period-specific survival
+l_out_Trt$v_period_surv
+l_out_SoC$v_birth_surv # birth cohort-specific survival
+l_out_Trt$v_birth_surv
+l_out_SoC$restr_le_period # period-specific restricted life expectancy (2023 transition rates)
+l_out_Trt$restr_le_period
+l_out_SoC$restr_le_birth # birth cohort-specific restricted life expectancy (2023 rates)
+l_out_Trt$restr_le_birth
+l_out_SoC$v_restr_le_period_state # period-specific restricted life expectancy by state (2023 rates)
+l_out_Trt$v_restr_le_period_state
+l_out_SoC_2100$restr_le_period # period-specific restricted life expectancy (2100 transition rates)
+l_out_Trt_2100$restr_le_period
+l_out_SoC_2100$v_restr_le_period_state # period-specific restricted life expectancy by state (2100 rates)
+
+# relative reduction in crude prevalence
+v_rel_red_prev <- ((l_out_SoC$v_prev_crude - l_out_Trt$v_prev_crude) / l_out_SoC$v_prev_crude) * 100
+
+# relative reduction in crude incidence
+v_rel_red_inc <- ((l_out_SoC$v_inc_crude - l_out_Trt$v_inc_crude) / l_out_SoC$v_inc_crude) * 100
+
 # 06.2 Standardization weights
 m_G <- f_create_m_G(df_std2000)
 v_w <- df_std2000$weight
@@ -356,15 +384,36 @@ v_inc_adj_SoC  <- f_age_adjust(m_num = l_out_SoC$m_inc_n,
 v_inc_adj_Trt  <- f_age_adjust(m_num = l_out_Trt$m_inc_n, 
                                m_den = l_out_Trt$m_py,  m_G, v_w)
 
-# 06.4 Visualizations
+# 06.4 Symmetric Kitagawa decomposition of change in crude prevalence (2100-2023)
+v_w_2023 <- l_out_SoC$m_alive[,1] / sum(l_out_SoC$m_alive[,1]) # age shares in 2023
+v_w_2100 <- l_out_SoC$m_alive[,n_years] / sum(l_out_SoC$m_alive[,n_years]) # age shares in 2100
+
+v_p_2023 <- l_out_SoC$m_prev_age[,1] # age-specific prevalence in 2023
+v_p_2100 <- l_out_SoC$m_prev_age[,n_years] # age-specific prevalence in 2100
+
+m_w <- cbind(v_w_2023, v_w_2100) # age shares; columns 1 = 2023, 2 = 2100
+m_p <- cbind(v_p_2023, v_p_2100) # age-specific prevalence; columns 1 = 2023, 2 = 2100
+
+# w: age shares; p: age-specific prevalence; columns 1 = 2023, 2 = 2100
+prev_part <- sum(rowMeans(m_w) * (m_p[, 2] - m_p[, 1]))
+struc_part <- sum(rowMeans(m_p) * (m_w[, 2] - m_w[, 1])) # sums to the crude change
+
+# Contributions of age-specific prevalence and age structure
+tot_change <- prev_part + struc_part
+prev_contribution <- (prev_part / tot_change) * 100
+struc_contribution <- (struc_part / tot_change) * 100
+
+# 06.5 Visualizations
 # Plot crude prevalence of Sicker state by strategy and year
 ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = l_out_SoC$v_prev_crude*100, 
                          Prevalence_Trt = l_out_Trt$v_prev_crude*100), 
        aes(x = Year)) + ylim(0,5) +
-  geom_line(aes(y = Prevalence_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Prevalence_Trt, color = "Treatment")) +
-  labs(x = "Year", y = "Crude prevalence (%)", color = "Strategy") +
+  geom_line(aes(y = Prevalence_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Prevalence_Trt, color = "Treatment", linetype = "Treatment")) +
+  labs(x = "Year", y = "Crude prevalence (%)", color = "Strategy",
+       linetype = "Strategy") +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
         legend.justification = c("left", "top"),
@@ -379,10 +428,12 @@ ggplot(data = data.frame(
   Incidence_SoC = l_out_SoC$v_inc_crude * 1000,
   Incidence_Trt = l_out_Trt$v_inc_crude * 1000), 
   aes(x = Year)) + ylim(0,5) +
-  geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
+  geom_line(aes(y = Incidence_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Incidence_Trt, color = "Treatment",
+                linetype = "Treatment")) +
   labs(x = "Year", y = "Crude incidence (per 1,000 person-years)",
-       color = "Strategy") +
+       color = "Strategy", linetype = "Strategy") +
   theme_minimal() +
   theme(legend.position = "none",
         text = element_text(size = 18),
@@ -407,6 +458,11 @@ ggplot(data = data.frame(
        linetype = "Strategy") +
   scale_linetype_manual(values = c("Standard of Care" = "solid", 
                                    "Treatment" = "dashed")) +
+  scale_x_continuous(
+    limits = c(0, 100),
+    breaks = c(0, 25, 50, 75, 100),
+    labels = c("0", "25", "50", "75", "100+")
+  ) +
   ylim(0, 12) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
@@ -441,11 +497,17 @@ ggplot(data = data.frame(
                     l_out_Trt$m_inc_age[, "2075"], l_out_Trt$m_inc_age[, "2099"])*1000,
   Year = rep(c("2023", "2050", "2075", "2099"), each = n_ages)
 ), aes(x = Age)) +
-  geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
+  geom_line(aes(y = Incidence_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Incidence_Trt, color = "Treatment", linetype = "Treatment")) +
   facet_wrap(~Year) +
   labs(x = "Age (years)", y = "Age-specific incidence (per 1,000 person-years)", 
-       color = "Strategy") +
+       color = "Strategy", linetype = "Strategy") +
+  scale_x_continuous(
+    limits = c(0, 100),
+    breaks = c(0, 25, 50, 75, 100),
+    labels = c("0", "25", "50", "75", "100+")
+  ) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
@@ -473,9 +535,12 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
                          Prevalence_SoC = v_prev_adj_SoC*100, 
                          Prevalence_Trt = v_prev_adj_Trt*100), 
        aes(x = Year)) +
-  geom_line(aes(y = Prevalence_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Prevalence_Trt, color = "Treatment")) +
-  labs(x = "Year", y = "Age-adjusted prevalence (%)", color = "Strategy") +
+  geom_line(aes(y = Prevalence_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Prevalence_Trt, color = "Treatment",
+                linetype = "Treatment")) +
+  labs(x = "Year", y = "Age-adjusted prevalence (%)", color = "Strategy",
+       linetype = "Strategy") +
   ylim(0, 4) +
   theme_minimal() +
   theme(legend.position = "none",
@@ -489,10 +554,12 @@ ggplot(data = data.frame(
   Incidence_SoC = v_inc_adj_SoC*1000,
   Incidence_Trt = v_inc_adj_Trt*1000), 
   aes(x = Year)) +
-  geom_line(aes(y = Incidence_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Incidence_Trt, color = "Treatment")) +
+  geom_line(aes(y = Incidence_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Incidence_Trt, color = "Treatment",
+                linetype = "Treatment")) +
   labs(x = "Year", y = "Age-adjusted incidence\n(per 1,000 person-years)",
-       color = "Strategy") +
+       color = "Strategy", linetype = "Strategy") +
   ylim(0, 4) +
   theme_minimal() +
   theme(legend.position = "none",
@@ -500,7 +567,7 @@ ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 
-# Plot number of incident Sicker cases by strategy and year
+# Plot annual incident Sicker cases by strategy
 v_inc_cases_SoC <- colSums(l_out_SoC$m_inc_n) # incident cases under SoC by year
 v_inc_cases_Trt <- colSums(l_out_Trt$m_inc_n) # incident cases under Trt by year
 
@@ -509,9 +576,39 @@ ggplot(data = data.frame(
   Incident_cases_SoC = v_inc_cases_SoC,
   Incident_cases_Trt = v_inc_cases_Trt), 
   aes(x = Year)) +
-  geom_line(aes(y = Incident_cases_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Incident_cases_Trt, color = "Treatment")) +
-  labs(x = "Year", y = "Number of incident cases", color = "Strategy") +
+  geom_line(aes(y = Incident_cases_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Incident_cases_Trt, color = "Treatment",
+                linetype = "Treatment")) +
+  labs(x = "Year", y = "Annual incident cases (millions)", color = "Strategy",
+       linetype = "Strategy") +
+  scale_y_continuous(
+    labels = function(x) x / 1e6,
+    limits = c(0, NA),
+    expand = expansion(mult = c(0, 0.05))
+  ) +
+  theme_minimal() +
+  theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
+        legend.justification = c("left", "top"),
+        legend.background = element_blank(),
+        text = element_text(size = 18),
+        axis.text.x = element_text(margin = margin(t = 8)),
+        axis.text.y = element_text(margin = margin(r = 8)),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
+
+# Plot cumulative cases averted by Trt vs. SoC
+v_cum_cases_averted <- cumsum(v_inc_cases_SoC - v_inc_cases_Trt)
+
+ggplot(data = data.frame(
+  Year = as.numeric(v_names_years[-length(v_names_years)]),
+  Cumulative_cases_averted = v_cum_cases_averted), 
+  aes(x = Year, y = Cumulative_cases_averted)) +
+  geom_line() +
+  labs(x = "Year", y = "Cumulative cases averted,\nTreatment vs. Standard of Care (millions)") +
+  scale_y_continuous(
+    labels = scales::label_number(scale = 1e-6)
+  ) +
   theme_minimal() +
   theme(text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
@@ -526,9 +623,36 @@ ggplot(data = data.frame(
   Pop_SoC = v_pop_SoC,
   Pop_Trt = v_pop_Trt), 
   aes(x = Year)) +
-  geom_line(aes(y = Pop_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Pop_Trt, color = "Treatment")) +
-  labs(x = "Year", y = "Total population size", color = "Strategy") +
+  geom_line(aes(y = Pop_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Pop_Trt, color = "Treatment", linetype = "Treatment")) +
+  labs(x = "Year", y = "Total population size (millions)", color = "Strategy",
+       linetype = "Strategy") +
+  scale_y_continuous(
+    labels = scales::label_number(scale = 1e-6)
+  ) +
+  theme_minimal() +
+  theme(text = element_text(size = 18),
+        axis.title.x = element_text(margin = margin(t = 10)), 
+        axis.title.y = element_text(margin = margin(r = 10)))
+
+# Plot modeled population size vs Census projections by year
+ggplot(data = data.frame(
+  Year = as.numeric(v_names_years),
+  Pop_SoC = v_pop_SoC,
+  Pop_Census = colSums(m_pop_census)), 
+  aes(x = Year)) +
+  geom_line(aes(y = Pop_SoC, color = "Modeled population\n(Standard of Care)",
+                linetype = "Modeled population\n(Standard of Care)")) +
+  geom_line(aes(y = Pop_Census, color = "US Census projections",
+                linetype = "US Census projections")) +
+  labs(x = "Year", y = "Total population size (millions)", color = "Population projection",
+       linetype = "Population projection") +
+  scale_y_continuous(
+    labels = scales::label_number(scale = 1e-6)
+  ) +
+  scale_color_discrete(limits = rev) +
+  scale_linetype_discrete(limits = rev) +
   theme_minimal() +
   theme(text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
@@ -540,9 +664,12 @@ ggplot(data = data.frame(
   Birth_surv_SoC = l_out_SoC$v_birth_surv,
   Birth_surv_Trt = l_out_Trt$v_birth_surv),
   aes(x = Age)) +
-  geom_line(aes(y = Birth_surv_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Birth_surv_Trt, color = "Treatment")) +
-  labs(x = "Age", y = "Birth cohort-specific survival", color = "Strategy") +
+  geom_line(aes(y = Birth_surv_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Birth_surv_Trt, color = "Treatment",
+                linetype = "Treatment")) +
+  labs(x = "Age", y = "Birth cohort-specific survival", color = "Strategy",
+       linetype = "Strategy") +
   theme_minimal()
 
 # Plot period-specific survival by strategy
@@ -551,9 +678,12 @@ ggplot(data = data.frame(
   Period_surv_SoC = l_out_SoC$v_period_surv,
   Period_surv_Trt = l_out_Trt$v_period_surv),
   aes(x = Age)) +
-  geom_line(aes(y = Period_surv_SoC, color = "Standard of Care")) +
-  geom_line(aes(y = Period_surv_Trt, color = "Treatment")) +
-  labs(x = "Age", y = "Period-specific survival", color = "Strategy") +
+  geom_line(aes(y = Period_surv_SoC, color = "Standard of Care",
+                linetype = "Standard of Care")) +
+  geom_line(aes(y = Period_surv_Trt, color = "Treatment",
+                linetype = "Treatment")) +
+  labs(x = "Age", y = "Period-specific survival", color = "Strategy",
+       linetype = "Strategy") +
   theme_minimal()
 
 # Hexamap: age-specific prevalence of Sicker state for SoC & Treatment
