@@ -56,99 +56,50 @@ f_create_transition_array <- function(m_r_HS1,
 #                                      hr_S1S2_Trt = hr_S1S2_Trt)
 
 ## Function to run matrix population STM
-f_run_pop_model <- function(a_P,
-                            m_init,
-                            v_newborns,
-                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0),
-                            open_top          = TRUE,
-                            track_transitions = TRUE){
-  # Obtain number of states, ages, and years from the transition probability array
-  n_states  <- dim(a_P)[1]
-  n_ages    <- dim(a_P)[3]
-  n_years  <- length(v_newborns)
-  n_cycles <- n_years - 1
-  n_P_years <- dim(a_P)[4]        # 1 => time-invariant rates
-  # Obtain names of states, ages, and years from the transition probability array
-  v_names_states <- dimnames(a_P)[[1]]
-  v_names_ages <- dimnames(a_P)[[3]]
-  v_names_years <- names(v_newborns)
-  
-  # Define number of cycles for later calculation of survival measures
-  max_tau <- min(n_ages - 1, n_cycles)
-  tau <- 0:max_tau
-  
-  # Population trace array: [age, state, year]
-  a_M <- array(0, 
-               dim = c(n_ages, n_states, n_years),
-               dimnames = list(v_names_ages, v_names_states, v_names_years))
-  
-  # Store the initial state matrix in the first calendar year of the array
+#### Population model: Equations (1) to (3) ####
+f_run_pop_model <- function(a_P, m_init, v_newborns, 
+                            v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                            open_top = TRUE, track_transitions = TRUE) {
+  n_ages <- nrow(m_init)
+  n_states <- ncol(m_init)
+  n_cycles <- length(v_newborns) - 1
+  n_P_years <- dim(a_P)[4] # 1 => time-invariant rates (used by the burn-in)
+  # Population trace [age, state, year]
+  a_M <- array(0, dim = c(n_ages, n_states, n_cycles + 1),
+               dimnames = list(rownames(m_init), colnames(m_init), NULL))
   a_M[, , 1] <- m_init
-  
-  # Transition-count array: [age, from, to, t]
-  # Age and year are indexed at the START of the cycle, matching the
-  # definition of N^inc(a, c_t) in the manuscript.
-  a_TR <- NULL
-  if (track_transitions) {
-    a_TR <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                  dimnames = list(v_names_ages, v_names_states,
-                                  v_names_states, v_names_years[1:n_cycles]))
-  }
-  
-  # Simulation loop over calendar-year cycles
-  for (year in 1:n_cycles) { # year <- 1
-    
-    # Index for transition probability array (may be time-varying)
-    t_P <- if (n_P_years == 1) 1 else year
-    
-    # Newborns enter the youngest age class in the birth state, Healthy in this example
-    a_M[1, , year + 1]  <- v_newborns[year + 1] * v_birth_state
-    
-    # Simulation loop, for ages 1 to n_ages
-    for (a in 1:(n_ages)) { # a <- 1
-      
-      # State vector of age class a at the start of the cycle
-      v_from <- a_M[a, , year]
-      
-      # Destination state vector: m(a, c_t) %*% P(a, c_t), the manuscript's
-      # aging equation written literally.
-      v_dest <- as.vector(v_from %*% a_P[, , a, t_P])
-      
-      # Transition counts: element [r, s] is the number of individuals who move
-      # from state r to state s. Multiplying the matrix by v_from scales row r
-      # by m_r(a, c_t) (element-wise multiplication), because R recycles down the 
-      # columns. Note that colSums() of this matrix equals v_dest.
-      if (track_transitions) a_TR[a, , , year] <- v_from * a_P[, , a, t_P]
-      
-      # Survivors age one year. Individuals in the oldest class stay in it if
-      # it is open-ended (e.g., "n_A - 1 and over"); otherwise, they leave the model.
+  # Transition dynamics [age, from, to, cycle]; age and year at cycle start
+  a_TR <- if (track_transitions) {
+    array(0, dim = c(n_ages, n_states, n_states, n_cycles),
+          dimnames = list(rownames(m_init), colnames(m_init),
+                          colnames(m_init), NULL))
+  } else NULL
+  for (t in 1:n_cycles) {
+    t_P <- if (n_P_years == 1) 1 else t
+    # Newborns enter the youngest age class in the birth state, Eq. (1)
+    a_M[1, , t + 1] <- v_newborns[t + 1] * v_birth_state
+    for (a in 1:n_ages) {
+      v_from <- a_M[a, , t] # m(a, c_t)
+      v_dest <- as.vector(v_from %*% a_P[, , a, t_P]) # m(a, c_t) P(a, c_t), Eq. (2)
+      # Element [r, s]: number moving from r to s (R recycles v_from down columns)
+      if (track_transitions) a_TR[a, , , t] <- v_from * a_P[, , a, t_P]
       if (a < n_ages) {
-        a_M[a + 1, , year + 1]  <- a_M[a + 1, , year + 1] + v_dest
-      } else if (open_top) {
-        a_M[n_ages, , year + 1] <- a_M[n_ages, , year + 1] + v_dest
-      }
-      
+        a_M[a + 1, , t + 1] <- a_M[a + 1, , t + 1] + v_dest
+      } else if (open_top) { # open oldest class, Eq. (3)
+        a_M[n_ages, , t + 1] <- a_M[n_ages, , t + 1] + v_dest
+      } # closed: survivors leave
     }
   }
-  
-  # Return results in a list
-  list(a_M  = a_M,
-       a_TR = a_TR)
+  return(list(a_M = a_M, a_TR = a_TR))
 }
 
-# Test running the population STM under SoC and treatment
-# l_SoC <- f_run_pop_model(a_P_SoC,
-#                            m_init,
-#                            v_newborns,
-#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0),
-#                            open_top          = TRUE,
-#                            track_transitions = TRUE)
-# l_Trt <- f_run_pop_model(a_P_Trt,
-#                            m_init,
-#                            v_newborns,
-#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0),
-#                            open_top          = TRUE,
-#                            track_transitions = TRUE)
+# Test running both strategies from the same burn-in initial state matrix
+# l_SoC <- f_run_pop_model(a_P_SoC, m_init, v_newborns, 
+#                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+#                         open_top = TRUE, track_transitions = TRUE)
+# l_Trt <- f_run_pop_model(a_P_Trt, m_init, v_newborns, 
+#                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+#                         open_top = TRUE, track_transitions = TRUE)
 
 ## Synthetic population arrays for period-specific survival and life expectancy
 f_run_pop_model_synthetic <- function(a_P, v_newborns, 
@@ -195,7 +146,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
        a_TR_synthetic = a_TR_synthetic)
 }
 
-# Test obtaining the synthetic population arrays under SoC and treatment
+# Test obtaining synthetic population arrays under SoC and treatment
 # l_synthetic_SoC <- f_run_pop_model_synthetic(a_P_SoC,
 #                            v_newborns,
 #                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
@@ -203,28 +154,35 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
 #                            v_newborns,
 #                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
 
-# l_SoC <- c(l_out_SoC, l_synthetic_SoC)
-# l_Trt <- c(l_out_Trt, l_synthetic_Trt)
+# l_SoC <- c(l_SoC, l_synthetic_SoC)
+# l_Trt <- c(l_Trt, l_synthetic_Trt)
 
-## Function to burn-in the model
-# Freezes year-1 transition probabilities and a constant birth stream, runs the
-# model to its stationary age x state structure, then rescales that structure to
-# the observed year-1 age distribution. Unlike taking the profile from a later
-# calendar year, this returns a state distribution that is consistent with the
-# rates that will actually be applied in the first modeled year.
+## Burn-in to obtain a model-consistent initial state matrix ----
+#* Freeze the first-year transition probabilities and births, iterate to the
+#* stationary age-specific health-state distribution, and apply that
+#* distribution to the observed 2023 population counts by age.
 f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
-  a_P_1  <- a_P[, , , 1, drop = FALSE]
-  m_init <- cbind(v_pop_target, 0, 0, 0)
-  m_end  <- f_run_pop_model(a_P_1, m_init, v_newborns = rep(v_newborns_burn_in, n_burn + 1),
-                            v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
-                            open_top = TRUE, track_transitions = FALSE)$a_M[, , n_burn + 1]
+  #* Transition probabilities of the first modeled year only
+  a_P_1 <- a_P[, , , 1, drop = FALSE]
+  #* Start from any distribution; the result does not depend on it
+  m_init <- cbind(H = v_pop_target, S1 = 0, S2 = 0, D = 0)
+  #* Iterate with calendar time frozen
+  m_end <- f_run_pop_model(a_P_1, m_init, v_newborns = rep(v_newborns_burn_in, n_burn + 1),
+                           v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                           open_top = TRUE, track_transitions = FALSE)$a_M[, , n_burn + 1]
+  #* Stationary age-specific proportions in each health state
   m_prop <- m_end[, v_names_alive] / rowSums(m_end[, v_names_alive])
-  m_out  <- cbind(H = v_pop_target * m_prop[, "H"],
+  #* Combine with the observed age structure
+  m_init <- cbind(H = v_pop_target * m_prop[, "H"],
                   S1 = v_pop_target * m_prop[, "S1"],
                   S2 = v_pop_target * m_prop[, "S2"],
                   D = 0)
-  dimnames(m_out) <- list(v_names_ages, v_names_states)
-  return(m_out)
+  return(m_init)
+}
+
+## Function to calculate exact person-years at risk under constant within-cycle transition rates
+f_py_exact <- function(m_n, m_lambda, m_q, delta_t = 1) {
+  m_n * (delta_t - (m_q / m_lambda) * (delta_t - (1 - exp(-m_lambda * delta_t)) / m_lambda))
 }
 
 ## Epidemiological outcomes
@@ -253,7 +211,10 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   #* person-time at risk: start-of-cycle count minus half of the exits
   m_exits  <- m_risk_n - apply(a_TR[, v_states_risk, v_states_risk, , drop = FALSE],
                                c(1, 4), sum)
-  m_py     <- m_risk_n - 0.5 * m_exits
+  m_py <- f_py_exact(a_M[, "H",  1:n_cycles], m_r_H_tot[, 1:n_cycles],  
+                     m_r_death_H[, 1:n_cycles], delta_t) +
+    f_py_exact(a_M[, "S1", 1:n_cycles], m_r_S1_tot[, 1:n_cycles], 
+               r_S1S2 + m_r_death_S1[, 1:n_cycles], delta_t)
   m_inc_age    <- m_inc_n / m_py
   v_inc_crude  <- colSums(m_inc_n) / colSums(m_py)
   m_inc_age[!is.finite(m_inc_age)] <- NA
