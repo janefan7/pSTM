@@ -149,6 +149,7 @@ a_P_SoC["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
 a_P_SoC["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
 ### From D: absorbing
 a_P_SoC["D", "D", , ] <- 1
+m_r_S1_tot_SoC <- m_r_S1_tot # keep SoC total exit rate from S1 for person-time
 
 ## Treatment
 a_P_Trt <- array(0,
@@ -172,6 +173,7 @@ a_P_Trt["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
 a_P_Trt["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
 ### From D: absorbing
 a_P_Trt["D", "D", , ] <- 1
+m_r_S1_tot_Trt <- m_r_S1_tot # keep Trt total exit rate from S1 for person-time
 
 # Load post-processing functions
 source("R/functions.R")
@@ -321,21 +323,37 @@ l_Trt$a_TR_synthetic <- a_TR_Trt_synthetic
 # restricted life expectancy outcomes
 # Using 2023 transition rates 
 l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, 
-                             period_year = 1, n_t_cycle_length = 1,
+                             period_year = 1,
+                             m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_SoC,
+                             m_q_H = m_r_death_H, 
+                             m_q_S1 = r_S1S2 + m_r_death_S1,
+                             n_t_cycle_length = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
-                             period_year = 1, n_t_cycle_length = 1,
+                             period_year = 1,
+                             m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
+                             m_q_H = m_r_death_H, 
+                             m_q_S1 = r_S1S2_Trt + m_r_death_S1,
+                             n_t_cycle_length = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 
 # Using 2100 transition rates
 l_out_SoC_2100 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, 
-                             period_year = n_years, n_t_cycle_length = 1,
+                             period_year = n_years,
+                             m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_SoC,
+                             m_q_H = m_r_death_H, 
+                             m_q_S1 = r_S1S2 + m_r_death_S1,
+                             n_t_cycle_length = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
-                             period_year = n_years, n_t_cycle_length = 1,
+                             period_year = n_years,
+                             m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
+                             m_q_H = m_r_death_H, 
+                             m_q_S1 = r_S1S2_Trt + m_r_death_S1,
+                             n_t_cycle_length = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 

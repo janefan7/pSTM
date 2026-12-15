@@ -117,6 +117,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
                           dimnames = list(v_names_ages, v_names_states,
                                           v_names_states, v_names_years))
 
+  n_P_years <- dim(a_P)[4] # 1 => time-invariant rates
   # Simulation loop over all years
   for (year in 1:n_years) {
     # Index for transition probability array (may be time-varying)
@@ -187,7 +188,13 @@ f_py_exact <- function(m_n, m_lambda, m_q, delta_t = 1) {
 
 ## Epidemiological outcomes
 # All outcomes indexed by age and year AT THE START of the cycle.
-f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cycle_length = 1,
+#* Rates for exact person-time at risk (Equation 12) are passed explicitly so that
+#* each strategy uses its own total exit rates (lambda_r) and risk-set exit rates (q_r).
+#* The risk set is R = {H, S1}: leaving it means H -> D, S1 -> S2, or S1 -> D.
+# All outcomes indexed by age and year AT THE START of the cycle.
+f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
+                       m_r_H_tot, m_r_S1_tot, m_q_H, m_q_S1,
+                       n_t_cycle_length = 1,
                        v_states_dis = "S2", v_states_risk = c("H", "S1"), s_from = "S1", s_to = "S2") {
   max_tau <- min(n_ages - 1, n_cycles) # max number of cycles for survival measures
   tau <- 0:max_tau
@@ -207,14 +214,11 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   v_prev_crude <- colSums(m_dis) / colSums(m_alive) # crude
   
   m_inc_n  <- a_TR[, s_from, s_to, ]                # incident cases
-  m_risk_n <- apply(a_M[, v_states_risk, 1:n_T, drop = FALSE], c(1, 3), sum)
-  #* person-time at risk: start-of-cycle count minus half of the exits
-  m_exits  <- m_risk_n - apply(a_TR[, v_states_risk, v_states_risk, , drop = FALSE],
-                               c(1, 4), sum)
-  m_py <- f_py_exact(a_M[, "H",  1:n_cycles], m_r_H_tot[, 1:n_cycles],  
-                     m_r_death_H[, 1:n_cycles], delta_t) +
-    f_py_exact(a_M[, "S1", 1:n_cycles], m_r_S1_tot[, 1:n_cycles], 
-               r_S1S2 + m_r_death_S1[, 1:n_cycles], delta_t)
+  #* exact expected person-time at risk under constant within-cycle rates (Eq. 12)
+  m_py <- f_py_exact(a_M[, "H",  1:n_cycles], m_r_H_tot[, 1:n_cycles],
+                     m_q_H[, 1:n_cycles], delta_t) +
+    f_py_exact(a_M[, "S1", 1:n_cycles], m_r_S1_tot[, 1:n_cycles],
+               m_q_S1[, 1:n_cycles], delta_t)
   m_inc_age    <- m_inc_n / m_py
   v_inc_crude  <- colSums(m_inc_n) / colSums(m_py)
   m_inc_age[!is.finite(m_inc_age)] <- NA
@@ -224,10 +228,10 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
   #* birth cohort-specific survival for cohort defined by specified birth year
   alive_init_birth <- sum(a_M[1, v_names_alive, birth_year])
   m_alive_tau_birth <- apply(a_M[1 + tau, v_names_alive, birth_year + tau, 
-                           drop = FALSE], c(1,3), sum)
+                                 drop = FALSE], c(1,3), sum)
   v_alive_tau_birth <- diag(m_alive_tau_birth)
   v_birth_surv <- v_alive_tau_birth / alive_init_birth
-
+  
   #* period-specific survival using age-specific transition probabilities from
   #* specified calendar year (fixed; period_year)
   alive_init_period <- sum(a_M_synthetic[1, v_names_alive, period_year])
@@ -244,7 +248,7 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year, n_t_cy
                                0.5*(v_birth_surv[1] + v_birth_surv[1 + max_tau]))
   restr_le_period <- delta_t*(sum(v_period_surv) - 
                                 0.5*(v_period_surv[1] + v_period_surv[1 + max_age]))
-
+  
   #* state-specific restricted period life expectancy
   v_restr_le_period_state <- delta_t*(colSums(m_period_surv_state) -
                                         0.5*(m_period_surv_state[1, ] +
