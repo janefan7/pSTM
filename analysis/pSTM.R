@@ -24,8 +24,8 @@
 #* This tutorial used:
 #* R version 4.3.2 (2023-10-31)
 #* Platform: x86_64-apple-darwin20 (64-bit)
-#* Running under: macOS 15.4.1
-#* RStudio: Version 2023.12.0+369 (2023.12.0+369)
+#* Running under: macOS 15.7.9
+#* RStudio: Version 2026.10.1+239 (2026.10.1+239)
 ################################################################################
 
 #******************************************************************************
@@ -127,56 +127,29 @@ delta_t <- n_t_cycle_length #* cycle length in years
 #******************************************************************************
 # 05 Run model ----------------------------------------------------------------
 #******************************************************************************
-# 05.1 Create transition probability arrays
-## SoC
-a_P_SoC <- array(0,
-                 dim = c(n_states, n_states, n_ages, n_years),
-                 dimnames = list(v_names_states, v_names_states, 
-                                 v_names_ages, v_names_years))
-### From H: competing risks between onset and death
-m_r_H_tot              <- m_r_HS1 + m_r_death_H # total rate of exiting H
-a_P_SoC["H", "H",  , ] <- exp(-m_r_H_tot * delta_t)
-a_P_SoC["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
-a_P_SoC["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
-### From S1: competing risks between recovery, progression, and death
-m_r_S1_tot              <- r_S1H + r_S1S2 + m_r_death_S1 # total rate of exiting S1
-a_P_SoC["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-a_P_SoC["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
-a_P_SoC["S1", "S2", , ] <- (r_S1S2   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-a_P_SoC["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-### From S2: death is the only exit
-a_P_SoC["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
-a_P_SoC["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
-### From D: absorbing
-a_P_SoC["D", "D", , ] <- 1
-m_r_S1_tot_SoC <- m_r_S1_tot # keep SoC total exit rate from S1 for person-time
-
-## Treatment
-a_P_Trt <- array(0,
-                 dim = c(n_states, n_states, n_ages, n_years),
-                 dimnames = list(v_names_states, v_names_states, 
-                                 v_names_ages, v_names_years))
-### From H: competing risks between onset and death
-m_r_H_tot <- m_r_HS1 + m_r_death_H # total rate of exiting H
-a_P_Trt["H", "H",  , ] <- exp(-m_r_H_tot * delta_t)
-a_P_Trt["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
-a_P_Trt["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
-### From S1: competing risks between recovery, progression, and death
-r_S1S2_Trt  <- r_S1S2 * hr_S1S2_Trt # progression rate S1 -> S2 under treatment
-m_r_S1_tot  <- r_S1H + r_S1S2_Trt + m_r_death_S1 # total rate of exiting S1
-a_P_Trt["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-a_P_Trt["S1", "S1", , ] <- exp(-m_r_S1_tot * delta_t)
-a_P_Trt["S1", "S2", , ] <- (r_S1S2_Trt   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-a_P_Trt["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-### From S2: death is the only exit
-a_P_Trt["S2", "S2", , ] <- exp(-m_r_death_S2 * delta_t)
-a_P_Trt["S2", "D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)
-### From D: absorbing
-a_P_Trt["D", "D", , ] <- 1
-m_r_S1_tot_Trt <- m_r_S1_tot # keep Trt total exit rate from S1 for person-time
-
 # Load post-processing functions
 source("R/functions.R")
+
+# 05.1 Create transition probability arrays for standard of care (SoC) and treatment (Trt)
+l_P_SoC <- f_create_transition_array(m_r_HS1,
+                                     m_r_death_H,
+                                     r_S1H, r_S1S2,
+                                     hr_S1, hr_S2,
+                                     hr_S1S2_Trt = 1)
+l_P_Trt <- f_create_transition_array(m_r_HS1,
+                                     m_r_death_H,
+                                     r_S1H, r_S1S2,
+                                     hr_S1, hr_S2,
+                                     hr_S1S2_Trt = hr_S1S2_Trt)
+a_P_SoC <- l_P_SoC$a_P
+a_P_Trt <- l_P_Trt$a_P
+m_r_H_tot <- l_P_SoC$m_r_H_tot
+m_r_S1_tot_SoC <- l_P_SoC$m_r_S1_tot
+m_r_S1_tot_Trt <- l_P_Trt$m_r_S1_tot
+m_q_H <- l_P_SoC$ m_r_death_H
+m_r_death_S1 <- l_P_SoC$m_r_death_S1
+r_S1S2 <- l_P_SoC$r_S1S2
+r_S1S2_Trt <- l_P_Trt$r_S1S2_Trt
 
 # 05.2 Burn-in
 # Load `f_burn_in` function from R/functions.R file to obtain initial population 
@@ -185,142 +158,30 @@ m_init <- f_burn_in(a_P = a_P_SoC, v_pop_target = m_pop_census[, 1],
                     v_newborns_burn_in = v_newborns[1], n_burn = 200)
 
 # 05.3 Run pSTM for SoC and Trt
-## Initialize population trace arrays [age, state, year]
-a_M_SoC <- array(0, 
-                 dim = c(n_ages, n_states, n_years),
-                 dimnames = list(v_names_ages, v_names_states, v_names_years))
-a_M_Trt <- array(0, 
-                 dim = c(n_ages, n_states, n_years),
-                 dimnames = list(v_names_ages, v_names_states, v_names_years))
-
-## Store initial state matrix for the first calendar year of the population trace 
-## array using the population after burn-in period
-a_M_SoC[, , 1] <- m_init
-a_M_Trt[, , 1] <- m_init
-
-## Period life table initialized with starting value
-l_init <- 1 
-
-## Initialize transition dynamics array 
-## a_TR[age, from, to, t] = number of individuals aged `age` in year t who make
-## the transition from -> to during cycle t. AGE AND YEAR ARE BOTH INDEXED AT
-## THE START OF THE CYCLE, matching the definition of N^inc(a, c_t) in the text.
-a_TR_SoC <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                  dimnames = list(v_names_ages, v_names_states,
-                                  v_names_states, v_names_years[1:n_cycles]))
-a_TR_Trt <- array(0, dim = c(n_ages, n_states, n_states, n_cycles),
-                  dimnames = list(v_names_ages, v_names_states,
-                                  v_names_states, v_names_years[1:n_cycles]))
-
-n_P_years <- dim(a_P_SoC)[4]  # 1 => time-invariant rates
-### Simulation loop over calendar-year cycles
-for (year in 1:n_cycles) { # year <- 1
-  
-  # Index for transition probability array (may be time-varying)
-  t_P <- if (n_P_years == 1) 1 else year 
-  
-  # Newborns enter the youngest age class in the birth state, Healthy in this example
-  a_M_SoC[1, , year + 1]  <- v_newborns[year + 1] * v_birth_state
-  a_M_Trt[1, , year + 1]  <- v_newborns[year + 1] * v_birth_state
-  
-  # Simulation loop, for ages 1 to n_ages
-  for (a in 1:(n_ages)) { # a <- 1
-    # State vector of age class a at the start of the cycle
-    v_from_SoC <- a_M_SoC[a, , year]
-    v_from_Trt <- a_M_Trt[a, , year]
-    
-    # Destination state vector: m(a, c_t) %*% P(a, c_t), the manuscript's
-    # aging equation written literally.
-    v_dest_SoC <- as.vector(v_from_SoC %*% a_P_SoC[, , a, t_P])
-    v_dest_Trt <- as.vector(v_from_Trt %*% a_P_Trt[, , a, t_P])
-    
-    # Transition counts: element [r, s] is the number of individuals who move
-    # from state r to state s. Multiplying the matrix by v_from scales row r
-    # by m_r(a, c_t) (element-wise multiplication), because R recycles down the 
-    # columns. Note that colSums() of this matrix equals v_dest.
-    a_TR_SoC[a, , , year] <- v_from_SoC * a_P_SoC[, , a, t_P]
-    a_TR_Trt[a, , , year] <- v_from_Trt * a_P_Trt[, , a, t_P]
-    
-    # Survivors age one year. Individuals in the oldest class stay in it if
-    # it is open-ended (e.g., "n_A - 1 and over"); otherwise, they leave the model.
-    if (a < n_ages) {
-      a_M_SoC[a + 1, , year + 1]  <- a_M_SoC[a + 1, , year + 1] + v_dest_SoC
-      a_M_Trt[a + 1, , year + 1]  <- a_M_Trt[a + 1, , year + 1] + v_dest_Trt
-    } else {
-      a_M_SoC[n_ages, , year + 1] <- a_M_SoC[n_ages, , year + 1] + v_dest_SoC
-      a_M_Trt[n_ages, , year + 1] <- a_M_Trt[n_ages, , year + 1] + v_dest_Trt
-    }
-  }
-}
-
-# Store outputs in a list by strategy
-l_SoC <- list(a_M = a_M_SoC,
-              a_TR = a_TR_SoC)
-l_Trt <- list(a_M = a_M_Trt,
-              a_TR = a_TR_Trt)
+l_SoC <- f_run_pop_model(a_P_SoC, m_init, v_newborns, 
+                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                         open_top = TRUE, track_transitions = TRUE)
+l_Trt <- f_run_pop_model(a_P_Trt, m_init, v_newborns, 
+                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
+                         open_top = TRUE, track_transitions = TRUE)
 
 # 05.4 Obtain synthetic population traces for period-specific survival and life expectancy
-## Initialize synthetic population trace array
-a_M_SoC_synthetic <- array(0, 
-                           dim = c(n_ages, n_states, n_years),
-                           dimnames = list(v_names_ages, v_names_states, v_names_years))
-a_M_Trt_synthetic <- array(0, 
-                           dim = c(n_ages, n_states, n_years),
-                           dimnames = list(v_names_ages, v_names_states, v_names_years))
+# for SoC and Trt
+l_synthetic_SoC <- f_run_pop_model_synthetic(a_P_SoC,
+                                             v_newborns,
+                                             v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0))
+l_synthetic_Trt <- f_run_pop_model_synthetic(a_P_Trt,
+                                             v_newborns,
+                                             v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0))
 
-a_M_SoC_synthetic[1, ,] <- l_init*v_birth_state ## all individuals born Healthy 
-a_M_Trt_synthetic[1, ,] <- l_init*v_birth_state
-
-## Initialize synthetic transition-counts array
-a_TR_SoC_synthetic <- array(0,
-                            dim = c(n_ages, n_states, n_states, n_years),
-                            dimnames = list(v_names_ages, v_names_states,
-                                            v_names_states, v_names_years))
-a_TR_Trt_synthetic <- array(0,
-                            dim = c(n_ages, n_states, n_states, n_years),
-                            dimnames = list(v_names_ages, v_names_states,
-                                            v_names_states, v_names_years))
-
-### Simulation loop over all years
-for (year in 1:n_years) { 
-  
-  # Index for transition probability array (may be time-varying)
-  t_P <- if (n_P_years == 1) 1 else year 
-  
-  # Simulation loop, for ages 1 to n_ages
-  for (a in 1:(n_ages)) {
-    # State vector of age class a at the start of the cycle 
-    # under fixed calendar year transition rates
-    v_from_SoC_synthetic <- a_M_SoC_synthetic[a, , year]
-    v_from_Trt_synthetic <- a_M_Trt_synthetic[a, , year]
-    
-    # Destination state vector
-    v_dest_SoC_synthetic <- as.vector(v_from_SoC_synthetic %*% a_P_SoC[, , a, t_P])
-    v_dest_Trt_synthetic <- as.vector(v_from_Trt_synthetic %*% a_P_Trt[, , a, t_P])
-    
-    # Transition counts
-    a_TR_SoC_synthetic[a, , , year] <- v_from_SoC_synthetic * a_P_SoC[, , a, t_P]
-    a_TR_Trt_synthetic[a, , , year] <- v_from_Trt_synthetic * a_P_Trt[, , a, t_P]
-    
-    # Advance age while holding calendar year fixed
-    if (a < n_ages) {
-      a_M_SoC_synthetic[a + 1, , year] <- v_dest_SoC_synthetic 
-      a_M_Trt_synthetic[a + 1, , year] <- v_dest_Trt_synthetic 
-    }
-  }
-}
-
-# Store outputs in a list by strategy
-l_SoC$a_M_synthetic <- a_M_SoC_synthetic
-l_SoC$a_TR_synthetic <- a_TR_SoC_synthetic
-l_Trt$a_M_synthetic <- a_M_Trt_synthetic
-l_Trt$a_TR_synthetic <- a_TR_Trt_synthetic
+l_SoC <- c(l_SoC, l_synthetic_SoC)
+l_Trt <- c(l_Trt, l_synthetic_Trt)
 
 #******************************************************************************
 # 06 Generate outcomes --------------------------------------------------------
 #******************************************************************************
 # 06.1 Crude and age-specific prevalence and incidence + survival + 
-# restricted life expectancy outcomes
+# restricted life expectancy outcomes for SoC and Trt
 # Using 2023 transition rates 
 l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1, 
                              period_year = 1,
