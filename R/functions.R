@@ -26,11 +26,11 @@ f_create_transition_array <- function(m_r_HS1,
   a_P["H", "D", , ]  <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
   
   # From S1: competing risks between recovery, progression, and death
-  r_S1S2_str <- r_S1S2 * hr_S1S2_Trt # progression rate S1 -> S2 under treatment
-  m_r_S1_tot <- r_S1H + r_S1S2_str + m_r_death_S1 # total rate of exiting S1
+  r_S1S2_Trt <- r_S1S2 * hr_S1S2_Trt # progression rate S1 -> S2 under treatment
+  m_r_S1_tot <- r_S1H + r_S1S2_Trt + m_r_death_S1 # total rate of exiting S1
   a_P["S1", "H", , ]  <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot  * delta_t))
   a_P["S1", "S1", , ] <- exp(-m_r_S1_tot  * delta_t)
-  a_P["S1", "S2", , ] <- (r_S1S2_str   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+  a_P["S1", "S2", , ] <- (r_S1S2_Trt   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
   a_P["S1", "D", , ]  <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
   
   # From S2: death is the only exit
@@ -40,20 +40,16 @@ f_create_transition_array <- function(m_r_HS1,
   # From D: absorbing state
   a_P["D","D", , ] <- 1
   
-  return(a_P)
+  return(list(
+    a_P = a_P,
+    m_r_H_tot = m_r_H_tot,
+    m_r_S1_tot = m_r_S1_tot,
+    m_q_H = m_r_death_H,
+    m_r_death_S1 = m_r_death_S1,
+    r_S1S2 = r_S1S2,
+    r_S1S2_Trt = r_S1S2_Trt
+  ))
 }
-
-# Create transition arrays for Standard of Care (SoC) and treatment
-# a_P_SoC <- f_create_transition_array(m_r_HS1,
-#                                      m_r_death_H,
-#                                      r_S1H, r_S1S2,
-#                                      hr_S1, hr_S2,
-#                                      hr_S1S2_Trt = 1)
-# a_P_Trt <- f_create_transition_array(m_r_HS1,
-#                                      m_r_death_H,
-#                                      r_S1H, r_S1S2,
-#                                      hr_S1, hr_S2,
-#                                      hr_S1S2_Trt = hr_S1S2_Trt)
 
 ## Function to run matrix population STM
 #### Population model: Equations (1) to (3) ####
@@ -66,13 +62,14 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
   n_P_years <- dim(a_P)[4] # 1 => time-invariant rates (used by the burn-in)
   # Population trace [age, state, year]
   a_M <- array(0, dim = c(n_ages, n_states, n_cycles + 1),
-               dimnames = list(rownames(m_init), colnames(m_init), NULL))
+               dimnames = list(rownames(m_init), colnames(m_init), 
+                               dimnames(a_P)[[4]][1:(n_cycles + 1)]))
   a_M[, , 1] <- m_init
   # Transition dynamics [age, from, to, cycle]; age and year at cycle start
   a_TR <- if (track_transitions) {
     array(0, dim = c(n_ages, n_states, n_states, n_cycles),
           dimnames = list(rownames(m_init), colnames(m_init),
-                          colnames(m_init), NULL))
+                          colnames(m_init), dimnames(a_P)[[4]][1:n_cycles]))
   } else NULL
   for (t in 1:n_cycles) {
     t_P <- if (n_P_years == 1) 1 else t
@@ -92,14 +89,6 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
   }
   return(list(a_M = a_M, a_TR = a_TR))
 }
-
-# Test running both strategies from the same burn-in initial state matrix
-# l_SoC <- f_run_pop_model(a_P_SoC, m_init, v_newborns, 
-#                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
-#                         open_top = TRUE, track_transitions = TRUE)
-# l_Trt <- f_run_pop_model(a_P_Trt, m_init, v_newborns, 
-#                         v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
-#                         open_top = TRUE, track_transitions = TRUE)
 
 ## Synthetic population arrays for period-specific survival and life expectancy
 f_run_pop_model_synthetic <- function(a_P, v_newborns, 
@@ -146,17 +135,6 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
   list(a_M_synthetic = a_M_synthetic,
        a_TR_synthetic = a_TR_synthetic)
 }
-
-# Test obtaining synthetic population arrays under SoC and treatment
-# l_synthetic_SoC <- f_run_pop_model_synthetic(a_P_SoC,
-#                            v_newborns,
-#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
-# l_synthetic_Trt <- f_run_pop_model_synthetic(a_P_Trt,
-#                            v_newborns,
-#                            v_birth_state     = c(H = 1, S1 = 0, S2 = 0, D = 0))
-
-# l_SoC <- c(l_SoC, l_synthetic_SoC)
-# l_Trt <- c(l_Trt, l_synthetic_Trt)
 
 ## Burn-in to obtain a model-consistent initial state matrix ----
 #* Freeze the first-year transition probabilities and births, iterate to the
