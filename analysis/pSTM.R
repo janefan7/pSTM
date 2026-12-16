@@ -146,7 +146,6 @@ a_P_Trt <- l_P_Trt$a_P
 m_r_H_tot <- l_P_SoC$m_r_H_tot
 m_r_S1_tot_SoC <- l_P_SoC$m_r_S1_tot
 m_r_S1_tot_Trt <- l_P_Trt$m_r_S1_tot
-m_q_H <- l_P_SoC$m_r_death_H
 m_r_death_S1 <- l_P_SoC$m_r_death_S1
 r_S1S2 <- l_P_SoC$r_S1S2
 r_S1S2_Trt <- l_P_Trt$r_S1S2_Trt

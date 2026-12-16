@@ -169,7 +169,6 @@ f_py_exact <- function(m_n, m_lambda, m_q, delta_t = 1) {
 #* Rates for exact person-time at risk (Equation 12) are passed explicitly so that
 #* each strategy uses its own total exit rates (lambda_r) and risk-set exit rates (q_r).
 #* The risk set is R = {H, S1}: leaving it means H -> D, S1 -> S2, or S1 -> D.
-# All outcomes indexed by age and year AT THE START of the cycle.
 f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
                        m_r_H_tot, m_r_S1_tot, m_q_H, m_q_S1,
                        n_t_cycle_length = 1,
