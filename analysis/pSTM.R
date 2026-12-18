@@ -38,11 +38,15 @@ rm(list = ls())
 #******************************************************************************
 # 01 Load packages ------------------------------------------------------------
 #******************************************************************************
+# First time after cloning this repo, run this once in the console:
+#   install.packages("renv")
+#   renv::restore()
 library(dplyr)
 library(ggplot2)
 library(scales) #for pretty_breaks
 library(tidyr)
 library(stringr)
+
 
 #******************************************************************************
 # 02 General setup ------------------------------------------------------------
