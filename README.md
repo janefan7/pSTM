@@ -1,5 +1,5 @@
 # A Tutorial on Population State-Transition Models and their Implementation in R
-This GitHub repository contains the R code accompanying the tutorial on population state-transition models (pSTMs), using a population version of the Sick-Sicker model parameterized with demographic projections from the US Census Bureau, 2023-2100. The preprint of the tutorial can be found at the following link:
+This GitHub repository contains the R code accompanying the tutorial on population state-transition models (pSTMs), using a population version of the previously published Sick-Sicker model parameterized with demographic projections from the US Census Bureau, 2023-2100. The preprint of the tutorial can be found at the following link:
 
 [INSERT PREPRINT LINK]
 
@@ -13,3 +13,5 @@ This GitHub repository contains the R code accompanying the tutorial on populati
   - `pop.csv`: Population counts from US Census projections, 2023-2100
   - `std2000.csv`: 2000 US Standard Population weights for age standardization, using the 24 age groups as defined by the Centers for Disease Control and Prevention and National Center for Health Statistics Master List
 
+## License 
+#@Jane: please make sure you add a license before you publish your GitHub
