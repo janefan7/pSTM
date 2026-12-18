@@ -38,16 +38,16 @@ rm(list = ls())
 #******************************************************************************
 # 01 Load packages ------------------------------------------------------------
 #******************************************************************************
-# First time after cloning this repo, run this once in the console:
-#   install.packages("renv")
-#   renv::restore()
 library(dplyr)
 library(ggplot2)
 library(scales) #for pretty_breaks
 library(tidyr)
 library(stringr)
 
-
+#Renv instruction run,
+# renv::init() when you start
+# renv::snapshot() each time you add or update a package
+# renv::restore()	once, after someone clones the repo
 #******************************************************************************
 # 02 General setup ------------------------------------------------------------
 #******************************************************************************
@@ -85,12 +85,12 @@ df_mort_rate <- read.csv(paste0(dir_data, "mort rate.csv"))
 df_std2000   <- read.csv(paste0(dir_data, "std2000.csv"))
 
 # Census population counts by age and year (total sex / origin / race)
-v_sel_pop <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
+v_sel_pop    <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
 m_pop_census <- t(as.matrix(df_pop[v_sel_pop, paste0("POP_", n_age_min:n_age_max)]))
 dimnames(m_pop_census) <- list(v_names_ages, v_names_years)
 
 # Census births by year (total race and Hispanic origin / sex)
-v_sel_births <- with(df_births, RACE_HISP == 0 & SEX == 0)
+v_sel_births    <- with(df_births, RACE_HISP == 0 & SEX == 0)
 df_births_final <- df_births[v_sel_births, c("YEAR", "BIRTHS")]
 v_newborns <- matrix(data = df_births_final$BIRTHS, 
                      nrow = 1, 
@@ -99,7 +99,7 @@ v_newborns <- matrix(data = df_births_final$BIRTHS,
 
 # Census age-specific all-cause death rates by age and year 
 # (total nativity / sex / race and Hispanic origin)
-v_sel_mort <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0)
+v_sel_mort    <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0)
 m_r_death_all <- t(as.matrix(df_mort_rate[v_sel_mort, 
                                           paste0("ASDR_", n_age_min:n_age_max)]))
 dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
@@ -126,13 +126,13 @@ hr_S1S2_Trt <- 0.6               #* treatment effect on S1 -> S2
 m_r_death_H  <- m_r_death_all #* mortality rate in H (background mortality)
 m_r_death_S1 <- m_r_death_H * hr_S1 #* mortality rate in S1
 m_r_death_S2 <- m_r_death_H * hr_S2 #* mortality rate in S2
-delta_t <- n_t_cycle_length #* cycle length in years
+delta_t      <- n_t_cycle_length #* cycle length in years
 
 #******************************************************************************
 # 05 Run model ----------------------------------------------------------------
 #******************************************************************************
 # Load post-processing functions
-source("R/functions.R")
+source("R/functions.R") #@Jane: I would consider adding the cosure of function in the top rather then at the specific section where it is used.
 
 # 05.1 Create transition probability arrays for standard of care (SoC) and treatment (Trt)
 l_P_SoC <- f_create_transition_array(m_r_HS1,
@@ -140,19 +140,20 @@ l_P_SoC <- f_create_transition_array(m_r_HS1,
                                      r_S1H, r_S1S2,
                                      hr_S1, hr_S2,
                                      hr_S1S2_Trt = 1)
+
 l_P_Trt <- f_create_transition_array(m_r_HS1,
                                      m_r_death_H,
                                      r_S1H, r_S1S2,
                                      hr_S1, hr_S2,
                                      hr_S1S2_Trt = hr_S1S2_Trt)
-a_P_SoC <- l_P_SoC$a_P
-a_P_Trt <- l_P_Trt$a_P
-m_r_H_tot <- l_P_SoC$m_r_H_tot
+a_P_SoC        <- l_P_SoC$a_P
+a_P_Trt        <- l_P_Trt$a_P
+m_r_H_tot      <- l_P_SoC$m_r_H_tot
 m_r_S1_tot_SoC <- l_P_SoC$m_r_S1_tot
 m_r_S1_tot_Trt <- l_P_Trt$m_r_S1_tot
-m_r_death_S1 <- l_P_SoC$m_r_death_S1
-r_S1S2 <- l_P_SoC$r_S1S2
-r_S1S2_Trt <- l_P_Trt$r_S1S2_Trt
+m_r_death_S1   <- l_P_SoC$m_r_death_S1
+r_S1S2         <- l_P_SoC$r_S1S2
+r_S1S2_Trt     <- l_P_Trt$r_S1S2_Trt
 
 # 05.2 Burn-in
 # Load `f_burn_in` function from R/functions.R file to obtain initial population 

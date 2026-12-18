@@ -267,3 +267,4 @@ f_age_adjust <- function(m_num, m_den, m_G, v_w) {
   m_rate_g[!is.finite(m_rate_g)] <- NA
   return(colSums(m_rate_g * v_w, na.rm = TRUE))
 }
+
