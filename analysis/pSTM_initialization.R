@@ -20,6 +20,7 @@
 v_required <- c("a_P_SoC", "m_init", "m_pop_census", "v_newborns", "v_birth_state",
                 "n_age_min", "n_age_max", "n_years", "v_names_years",
                 "v_names_alive", "l_SoC", "f_run_pop_model")
+
 stopifnot("Run analysis/pSTM.R first" = all(sapply(v_required, exists)))
 
 #******************************************************************************
@@ -47,7 +48,7 @@ f_init_summary <- function(v_prev, v_prev_ref, v_years, tol = 0.001) {
 #******************************************************************************
 # 03 Alternative initial state matrices ---------------------------------------
 #******************************************************************************
-v_age <- n_age_min:n_age_max
+v_age <- n_age_min:n_age_max                             # vector of age 
 v_N   <- m_pop_census[, 1]                               # 2023 Census counts by age
 v_lin <- (v_age - n_age_min) / (n_age_max - n_age_min)   # 0 at age 0, 1 at age 100+
 
@@ -79,8 +80,9 @@ stopifnot(isTRUE(all.equal(sum(m_init_lin_scaled[, "S2"]) / sum(m_init_lin_scale
 #******************************************************************************
 # 04 Project the standard of care from each start ------------------------------
 #******************************************************************************
-a_M_lin <- f_run_pop_model(a_P_SoC, m_init_lin, v_newborns, v_birth_state,
+a_M_lin        <- f_run_pop_model(a_P_SoC, m_init_lin, v_newborns, v_birth_state,
                            open_top = TRUE, track_transitions = FALSE)$a_M
+
 a_M_lin_scaled <- f_run_pop_model(a_P_SoC, m_init_lin_scaled, v_newborns, v_birth_state,
                                   open_top = TRUE, track_transitions = FALSE)$a_M
 
@@ -120,3 +122,4 @@ ggplot(df_init_plot, aes(x = Year, y = Prevalence,
         legend.background = element_blank(),
         axis.title.x = element_text(margin = margin(t = 10)),
         axis.title.y = element_text(margin = margin(r = 10)))
+
