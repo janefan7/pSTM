@@ -41,13 +41,13 @@ f_create_transition_array <- function(m_r_HS1,
   a_P["D","D", , ] <- 1
   
   return(list(
-    a_P = a_P,
-    m_r_H_tot = m_r_H_tot,
-    m_r_S1_tot = m_r_S1_tot,
-    m_q_H = m_r_death_H,
+    a_P          = a_P,
+    m_r_H_tot    = m_r_H_tot,
+    m_r_S1_tot   = m_r_S1_tot,
+    m_q_H        = m_r_death_H,
     m_r_death_S1 = m_r_death_S1,
-    r_S1S2 = r_S1S2,
-    r_S1S2_Trt = r_S1S2_Trt
+    r_S1S2       = r_S1S2,
+    r_S1S2_Trt   = r_S1S2_Trt
   ))
 }
 
