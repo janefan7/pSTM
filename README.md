@@ -15,6 +15,12 @@ This GitHub repository contains the R code accompanying the tutorial on populati
 
 # How to get started 
 #@Jane: I would suggest to add a very short guide on how a user can run your code
+This project uses `renv` to save package versions.
+After cloning, open the project in R and run:
+```r
+install.packages("renv")
+renv::restore()
+```
 
 ## License 
 #@Jane: please make sure you add a license before you publish your GitHub in which you tell the user what they can do with it. Most comment is the MIT or GLP3 or GPL2
