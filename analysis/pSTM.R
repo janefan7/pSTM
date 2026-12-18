@@ -87,7 +87,7 @@ df_std2000   <- read.csv(paste0(dir_data, "std2000.csv"))
 
 # Census population counts by age and year (total sex / origin / race)
 v_select_pop    <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
-m_pop_census <- t(as.matrix(df_pop[v_select_pop, paste0("POP_", n_age_min:n_age_max)]))
+m_pop_census    <- t(as.matrix(df_pop[v_select_pop, paste0("POP_", n_age_min:n_age_max)]))
 dimnames(m_pop_census) <- list(v_names_ages, v_names_years)
 
 # Census births by year (total race and Hispanic origin / sex)

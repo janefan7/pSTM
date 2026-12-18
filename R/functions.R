@@ -17,25 +17,25 @@ f_create_transition_array <- function(m_r_HS1,
   # Compute transition rates from S1 and S2 to death
   m_r_death_S1 <- m_r_death_H * hr_S1
   m_r_death_S2 <- m_r_death_H * hr_S2
-  delta_t <- n_t_cycle_length
+  delta_t      <- n_t_cycle_length
   
   # From H: competing risks between onset and death
-  m_r_H_tot <- m_r_HS1 + m_r_death_H   # total rate of exiting H
-  a_P["H", "H", , ]  <- exp(-m_r_H_tot * delta_t)
+  m_r_H_tot          <- m_r_HS1 + m_r_death_H   # total rate of exiting H
+  a_P["H", "H",  , ] <- exp(-m_r_H_tot * delta_t) # probability of staying in H
   a_P["H", "S1", , ] <- (m_r_HS1     / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
-  a_P["H", "D", , ]  <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
+  a_P["H", "D",  , ] <- (m_r_death_H / m_r_H_tot) * (1 - exp(-m_r_H_tot * delta_t))
   
   # From S1: competing risks between recovery, progression, and death
   r_S1S2_Trt <- r_S1S2 * hr_S1S2_Trt # progression rate S1 -> S2 under treatment
   m_r_S1_tot <- r_S1H + r_S1S2_Trt + m_r_death_S1 # total rate of exiting S1
-  a_P["S1", "H", , ]  <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot  * delta_t))
-  a_P["S1", "S1", , ] <- exp(-m_r_S1_tot  * delta_t)
+  a_P["S1", "H",  , ] <- (r_S1H        / m_r_S1_tot) * (1 - exp(-m_r_S1_tot  * delta_t))
+  a_P["S1", "S1", , ] <- exp(-m_r_S1_tot  * delta_t)  # probability of staying in S1
   a_P["S1", "S2", , ] <- (r_S1S2_Trt   / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
-  a_P["S1", "D", , ]  <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
+  a_P["S1", "D",  , ] <- (m_r_death_S1 / m_r_S1_tot) * (1 - exp(-m_r_S1_tot * delta_t))
   
   # From S2: death is the only exit
-  a_P["S2","S2", , ] <- exp(-m_r_death_S2 * delta_t)
-  a_P["S2","D", , ]  <- 1 - exp(-m_r_death_S2 * delta_t)
+  a_P["S2","S2", , ] <-     exp(-m_r_death_S2 * delta_t)  # probability of staying in S2
+  a_P["S2","D",  , ] <- 1 - exp(-m_r_death_S2 * delta_t)  # probability of dying when in S2 
   
   # From D: absorbing state
   a_P["D","D", , ] <- 1
@@ -56,15 +56,17 @@ f_create_transition_array <- function(m_r_HS1,
 f_run_pop_model <- function(a_P, m_init, v_newborns, 
                             v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
                             open_top = TRUE, track_transitions = TRUE) {
-  n_ages <- nrow(m_init)
-  n_states <- ncol(m_init)
-  n_cycles <- length(v_newborns) - 1
+  n_ages    <- nrow(m_init)
+  n_states  <- ncol(m_init)
+  n_cycles  <- length(v_newborns) - 1
   n_P_years <- dim(a_P)[4] # 1 => time-invariant rates (used by the burn-in)
+  
   # Population trace [age, state, year]
   a_M <- array(0, dim = c(n_ages, n_states, n_cycles + 1),
                dimnames = list(rownames(m_init), colnames(m_init), 
                                dimnames(a_P)[[4]][1:(n_cycles + 1)]))
   a_M[, , 1] <- m_init
+  
   # Transition dynamics [age, from, to, cycle]; age and year at cycle start
   a_TR <- if (track_transitions) {
     array(0, dim = c(n_ages, n_states, n_states, n_cycles),
@@ -81,7 +83,7 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
       # Element [r, s]: number moving from r to s (R recycles v_from down columns)
       if (track_transitions) a_TR[a, , , t] <- v_from * a_P[, , a, t_P]
       if (a < n_ages) {
-        a_M[a + 1, , t + 1] <- a_M[a + 1, , t + 1] + v_dest
+        a_M[a + 1, , t + 1]  <- a_M[a + 1, , t + 1] + v_dest
       } else if (open_top) { # open oldest class, Eq. (3)
         a_M[n_ages, , t + 1] <- a_M[n_ages, , t + 1] + v_dest
       } # closed: survivors leave
@@ -132,7 +134,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
   }
   
   # Return results in a list
-  list(a_M_synthetic = a_M_synthetic,
+  list(a_M_synthetic  = a_M_synthetic,
        a_TR_synthetic = a_TR_synthetic)
 }
 
@@ -152,7 +154,7 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
   #* Stationary age-specific proportions in each health state
   m_prop <- m_end[, v_names_alive] / rowSums(m_end[, v_names_alive])
   #* Combine with the observed age structure
-  m_init <- cbind(H = v_pop_target * m_prop[, "H"],
+  m_init <- cbind(H = v_pop_target  * m_prop[, "H"],
                   S1 = v_pop_target * m_prop[, "S1"],
                   S2 = v_pop_target * m_prop[, "S2"],
                   D = 0)
