@@ -209,3 +209,10 @@ for (t in 1:n_cycles) {
 #* Manuscript: reconciling mortality accounts for about 22 million of the 2100
 #* gap with the Census projection
 round((v_pop_alive_rec["2100"] - v_pop_alive_SoC["2100"]) / 1e6, 1)
+
+## 07 Hexamap captions: largest SoC - Trt differences
+m_prev_diff <- 100  * (l_out_SoC$m_prev_age - l_out_Trt$m_prev_age)
+m_inc_diff  <- 1000 * (l_out_SoC$m_inc_age  - l_out_Trt$m_inc_age)
+#* Manuscript: 3.8 pp at age 72 in 2100; 8.8 per 1,000 PY at 100+ in 2099
+round(max(m_prev_diff[, "2100"]), 2); which.max(m_prev_diff[, "2100"]) - 1
+round(m_inc_diff[n_ages, "2099"], 2)
