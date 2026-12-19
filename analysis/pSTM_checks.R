@@ -130,6 +130,11 @@ n_ratio_deaths  <- n_deaths_model / n_deaths_census
 #* Manuscript: 26% more deaths in 2023 than the Census inputs imply
 round(n_ratio_deaths, 3)
 
+## 05.4 Share of the population in the open oldest class (100+), Census data
+v_share_open <- 100 * m_pop_census[n_ages, ] / colSums(m_pop_census)
+#* Manuscript: 0.03% in 2023 and 0.29% in 2100
+round(v_share_open[c("2023", "2100")], 2)
+
 #******************************************************************************
 # 06 Appendix E: reconciling state-specific and all-cause mortality ------------
 #******************************************************************************
