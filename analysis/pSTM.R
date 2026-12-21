@@ -42,10 +42,9 @@ library(tidyr)
 library(stringr)
 library("hexamap") 
 
-# Renv instruction run,
-# renv::init() when you start
-# renv::snapshot() each time you add or update a package
-# renv::restore()	once, after someone clones the repo
+# Package environment management with renv
+# renv::restore()  # Restore package versions after cloning or downloading the repository
+# renv::snapshot() # Update the lockfile after adding or updating package dependencies
 #******************************************************************************
 # 02 General setup ------------------------------------------------------------
 #******************************************************************************
@@ -594,7 +593,7 @@ hexamap(l_out_SoC$m_prev_age * 100,
         interval = 1,
         isoline_interval = 5,
         title_text = "",
-        scale_units = "Age-specific prevalence under SoC (%)",
+        scale_units = "Age-specific prevalence\nunder SoC (%)",
         label_size = 0.6)
 
 hexamap(l_out_Trt$m_prev_age * 100,
@@ -603,7 +602,7 @@ hexamap(l_out_Trt$m_prev_age * 100,
         interval = 1,
         isoline_interval = 5,
         title_text = "",
-        scale_units = "Age-specific prevalence under Treatment (%)",
+        scale_units = "Age-specific prevalence\nunder Treatment (%)",
         label_size = 0.6)
 
 hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute difference
@@ -612,7 +611,7 @@ hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute differen
         interval = 1,
         isoline_interval = 5,
         title_text = "",
-        scale_units = "Difference in\nage-specific prevalence (percentage points)",
+        scale_units = "Difference in\nage-specific prevalence\n(percentage points)",
         label_size = 0.6)
 
 # Hexamap: age-specific incidence of Sicker state for SoC & Trt
