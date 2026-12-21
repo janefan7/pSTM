@@ -80,7 +80,8 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
     for (a in 1:n_ages) {
       v_from <- a_M[a, , t] # m(a, c_t)
       v_dest <- as.vector(v_from %*% a_P[, , a, t_P]) # m(a, c_t) P(a, c_t), Eq. (2)
-      # Element [r, s]: number moving from r to s (R recycles v_from down columns)
+      # Element [r, s]: number moving from r to s (R recycles v_from across columns,
+      # element-wise multiplication preserves information about origin and destination states)
       if (track_transitions) a_TR[a, , , t] <- v_from * a_P[, , a, t_P]
       if (a < n_ages) {
         a_M[a + 1, , t + 1]  <- a_M[a + 1, , t + 1] + v_dest
@@ -269,4 +270,3 @@ f_age_adjust <- function(m_num, m_den, m_G, v_w) {
   m_rate_g[!is.finite(m_rate_g)] <- NA
   return(colSums(m_rate_g * v_w, na.rm = TRUE))
 }
-
