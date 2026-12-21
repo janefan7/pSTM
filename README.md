@@ -30,3 +30,12 @@ renv::restore()
 ```
 
 ## How to cite this code
+
+## Manuscript authors
+- Jane Fan
+- Eline Krijkamp
+- Hawre Jalal
+- Petros Pechlivanoglou
+- Jeremy D. Goldhaber-Fiebert
+- Fernando Alarid-Escudero
+
