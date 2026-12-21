@@ -50,7 +50,8 @@
       "Description": "Provides color schemes for maps (and other graphics) designed by Cynthia Brewer as described at http://colorbrewer2.org.",
       "License": "Apache License 2.0",
       "NeedsCompilation": "no",
-      "Repository": "CRAN"
+      "Repository": "CRAN",
+      "Encoding": "UTF-8"
     },
     "S7": {
       "Package": "S7",
@@ -456,6 +457,50 @@
       "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
       "Repository": "CRAN"
     },
+    "hexamap": {
+      "Package": "hexamap",
+      "Version": "1.0.0",
+      "Source": "GitHub",
+      "Title": "Hexagonal Heatmaps for Age-Period-Cohort Data",
+      "Authors@R": "c( person(\"Hawre\", \"Jalal\", , \"hjalal@uottawa.ca\", role = \"aut\", comment = c(ORCID = \"0000-0002-8224-6834\")), person(\"Fernando\", \"Alarid-Escudero\", , \"falarid@stanford.edu\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0001-5076-1172\")), person(\"National Cancer Institute\", role = \"fnd\", comment = \"CISNET grants U01CA319218, U01CA319117 and U01CA319219\") )",
+      "Description": "Visualize age-period-cohort (APC) data with hexamaps, a field of hexagonal tiles that places the age, period and cohort axes at equal 60 degree angles. Unlike the traditional Lexis diagram, a hexamap does not compress patterns between adjacent cohorts or stretch patterns within a cohort, and adjacent tiles along every axis share a full edge. Implements the method described in Jalal and Burke (2020) <doi:10.1097/EDE.0000000000001236>.",
+      "License": "MIT + file LICENSE",
+      "URL": "https://github.com/CISNET-COBRAS/hexamap, https://cisnet-cobras.github.io/hexamap/",
+      "BugReports": "https://github.com/CISNET-COBRAS/hexamap/issues",
+      "Encoding": "UTF-8",
+      "Language": "en-US",
+      "Roxygen": "list(markdown = TRUE)",
+      "Depends": [
+        "R (>= 3.6.0)"
+      ],
+      "Imports": [
+        "graphics",
+        "grDevices",
+        "stats",
+        "utils"
+      ],
+      "Config/roxygen2/version": "8.0.0",
+      "Suggests": [
+        "ggplot2 (>= 3.4.0)",
+        "knitr",
+        "rmarkdown",
+        "spelling",
+        "testthat (>= 3.0.0)",
+        "vdiffr",
+        "withr"
+      ],
+      "Config/testthat/edition": "3",
+      "LazyData": "true",
+      "VignetteBuilder": "knitr",
+      "Author": "Hawre Jalal [aut] (ORCID: <https://orcid.org/0000-0002-8224-6834>), Fernando Alarid-Escudero [aut, cre] (ORCID: <https://orcid.org/0000-0001-5076-1172>), National Cancer Institute [fnd] (CISNET grants U01CA319218, U01CA319117 and U01CA319219)",
+      "Maintainer": "Fernando Alarid-Escudero <falarid@stanford.edu>",
+      "RemoteType": "github",
+      "RemoteHost": "api.github.com",
+      "RemoteUsername": "CISNET-COBRAS",
+      "RemoteRepo": "hexamap",
+      "RemoteRef": "main",
+      "RemoteSha": "057ba27f4d3e92403b82b6016d087e80d77b90bc"
+    },
     "isoband": {
       "Package": "isoband",
       "Version": "0.3.0",
@@ -498,6 +543,36 @@
       "Maintainer": "Thomas Lin Pedersen <thomas.pedersen@posit.co>",
       "Repository": "CRAN"
     },
+    "jsonlite": {
+      "Package": "jsonlite",
+      "Version": "2.0.0",
+      "Source": "Repository",
+      "Title": "A Simple and Robust JSON Parser and Generator for R",
+      "License": "MIT + file LICENSE",
+      "Depends": [
+        "methods"
+      ],
+      "Authors@R": "c( person(\"Jeroen\", \"Ooms\", role = c(\"aut\", \"cre\"), email = \"jeroenooms@gmail.com\", comment = c(ORCID = \"0000-0002-4035-0289\")), person(\"Duncan\", \"Temple Lang\", role = \"ctb\"), person(\"Lloyd\", \"Hilaiel\", role = \"cph\", comment=\"author of bundled libyajl\"))",
+      "URL": "https://jeroen.r-universe.dev/jsonlite https://arxiv.org/abs/1403.2805",
+      "BugReports": "https://github.com/jeroen/jsonlite/issues",
+      "Maintainer": "Jeroen Ooms <jeroenooms@gmail.com>",
+      "VignetteBuilder": "knitr, R.rsp",
+      "Description": "A reasonably fast JSON parser and generator, optimized for statistical  data and the web. Offers simple, flexible tools for working with JSON in R, and is particularly powerful for building pipelines and interacting with a web API.  The implementation is based on the mapping described in the vignette (Ooms, 2014). In addition to converting JSON data from/to R objects, 'jsonlite' contains  functions to stream, validate, and prettify JSON data. The unit tests included  with the package verify that all edge cases are encoded and decoded consistently  for use with dynamic data in systems and applications.",
+      "Suggests": [
+        "httr",
+        "vctrs",
+        "testthat",
+        "knitr",
+        "rmarkdown",
+        "R.rsp",
+        "sf"
+      ],
+      "RoxygenNote": "7.3.2",
+      "Encoding": "UTF-8",
+      "NeedsCompilation": "yes",
+      "Author": "Jeroen Ooms [aut, cre] (<https://orcid.org/0000-0002-4035-0289>), Duncan Temple Lang [ctb], Lloyd Hilaiel [cph] (author of bundled libyajl)",
+      "Repository": "CRAN"
+    },
     "labeling": {
       "Package": "labeling",
       "Version": "0.4.3",
@@ -515,7 +590,8 @@
         "stats",
         "graphics"
       ],
-      "Repository": "CRAN"
+      "Repository": "CRAN",
+      "Encoding": "UTF-8"
     },
     "lifecycle": {
       "Package": "lifecycle",
