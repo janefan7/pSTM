@@ -114,7 +114,7 @@ df_init_plot <- data.frame(
 ggplot(df_init_plot, aes(x = Year, y = Prevalence,
                          color = Initialization, linetype = Initialization)) +
   geom_line() +
-  labs(x = "Year", y = "Crude prevalence (%)",
+  labs(x = "Calendar year", y = "Crude prevalence (%)",
        color = "Initialization", linetype = "Initialization") +
   ylim(0, NA) +
   theme_minimal() +
@@ -122,4 +122,4 @@ ggplot(df_init_plot, aes(x = Year, y = Prevalence,
         legend.background = element_blank(),
         axis.title.x = element_text(margin = margin(t = 10)),
         axis.title.y = element_text(margin = margin(r = 10)))
-
+             
