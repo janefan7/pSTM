@@ -3,26 +3,23 @@
 ######  A Matrix Implementation  ###############################################
 ################################################################################
 
-#* This code accompanies the manuscript 'A Tutorial on Population State-Transition
-#* Models and their Implementation in R'. We build a Sick-Sicker pSTM that compares
-#* key epidemiological outcomes between a hypothetical Standard of Care (SoC) and
-#* treatment, incorporating population counts, births, and mortality rate data 
-#* from the US Census Bureau for 2023-2100. 
+#* This code accompanies the manuscript 'A Tutorial on Population State-Transition 
+#* Models in R: Modeling Open Populations by Age and Calendar Year'. We build a 
+#* Sick-Sicker pSTM that compares key epidemiological outcomes between a hypothetical 
+#* Standard of Care (SoC) and treatment, incorporating population counts, births, 
+#* and mortality rate data from the US Census Bureau for 2023-2100. 
 
-# Authors:
-#* - Jane Fan, MPH (1)
-#* - Fernando Alarid-Escudero, PhD (2) 
-
-# Affiliations: 	
-#* 1 Department of Epidemiology and Population Health, Stanford University School
-#*   of Medicine, Stanford, California, USA
-#* 2 Department of Health Policy, School of Medicine, and Stanford Health Policy, 
-#*   and Freeman-Spogli Institute for International Studies, Stanford University, 
-#*   Stanford, California, USA
+#* Manuscript authors:
+#* - Jane Fan
+#* - Eline Krijkamp
+#* - Hawre Jalal
+#* - Petros Pechlivanoglou
+#* - Jeremy D. Goldhaber-Fiebert
+#* - Fernando Alarid-Escudero
 
 #* Please cite the manuscript when using this code
 #* This tutorial used:
-#* R version 4.3.2 (2023-10-31)
+#* R version 4.6.2 (2026-10-29)
 #* Platform: x86_64-apple-darwin20 (64-bit)
 #* Running under: macOS 15.7.9
 #* RStudio: Version 2026.10.1+239 (2026.10.1+239)
@@ -43,9 +40,9 @@ library(ggplot2)
 library(scales) #for pretty_breaks
 library(tidyr)
 library(stringr)
-#library("hexamap") #@Jane: add where to download this I was not able to find it.
+library("hexamap") 
 
-#Renv instruction run,
+# Renv instruction run,
 # renv::init() when you start
 # renv::snapshot() each time you add or update a package
 # renv::restore()	once, after someone clones the repo
@@ -76,7 +73,6 @@ v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0) # new births are born into H
 #******************************************************************************
 # 03 Load and format data -----------------------------------------------------
 #******************************************************************************
-
 # Population, birth, and mortality rate projections from the US Census Bureau
 df_pop       <- read.csv(paste0(dir_data, "pop.csv"))
 df_births    <- read.csv(paste0(dir_data, "births.csv"))
@@ -86,12 +82,12 @@ df_mort_rate <- read.csv(paste0(dir_data, "mort rate.csv"))
 df_std2000   <- read.csv(paste0(dir_data, "std2000.csv"))
 
 # Census population counts by age and year (total sex / origin / race)
-v_select_pop    <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
-m_pop_census    <- t(as.matrix(df_pop[v_select_pop, paste0("POP_", n_age_min:n_age_max)]))
+v_select_pop <- with(df_pop, SEX == 0 & ORIGIN == 0 & RACE == 0 & YEAR >= n_year_min)
+m_pop_census <- t(as.matrix(df_pop[v_select_pop, paste0("POP_", n_age_min:n_age_max)]))
 dimnames(m_pop_census) <- list(v_names_ages, v_names_years)
 
 # Census births by year (total race and Hispanic origin / sex)
-v_select_births    <- with(df_births, RACE_HISP == 0 & SEX == 0)
+v_select_births <- with(df_births, RACE_HISP == 0 & SEX == 0)
 df_births_final <- df_births[v_select_births, c("YEAR", "BIRTHS")]
 v_newborns      <- matrix(data = df_births_final$BIRTHS, 
                           nrow = 1, 
@@ -100,7 +96,7 @@ v_newborns      <- matrix(data = df_births_final$BIRTHS,
 
 # Census age-specific all-cause death rates by age and year 
 # (total nativity / sex / race and Hispanic origin)
-v_select_mort    <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0) #TRUE, FALSE vector to select the relevant mortality rates
+v_select_mort <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0)
 m_r_death_all <- t(as.matrix(df_mort_rate[v_select_mort, 
                                           paste0("ASDR_", n_age_min:n_age_max)]))
 dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
@@ -108,13 +104,16 @@ dimnames(m_r_death_all) <- list(v_names_ages, v_names_years)
 #******************************************************************************
 # 04 Model parameters ---------------------------------------------------------
 #******************************************************************************
+# Load post-processing functions
+source("R/functions.R")
+
 # Disease onset: Gompertz in age, log-linear in calendar year
 r_HS1_birth  <- 0.001            #* onset rate at age 0 (alpha)
 r_HS1_age100 <- 0.15             #* onset rate at age 100
 n_beta_age   <- log(r_HS1_age100 / r_HS1_birth) / (n_age_max - n_age_min)
 n_beta_year  <- log(1.01)        #* 1% relative increase per calendar year
 
-m_r_HS1 <- r_HS1_birth * outer(exp(n_beta_age  * (n_age_min:n_age_max)),
+m_r_HS1 <- r_HS1_birth * outer(exp(n_beta_age * (n_age_min:n_age_max)),
                                exp(n_beta_year * (0:(n_years - 1))))
 dimnames(m_r_HS1) <- list(v_names_ages, v_names_years)
 
@@ -132,9 +131,6 @@ delta_t      <- n_t_cycle_length    #* cycle length in years
 #******************************************************************************
 # 05 Run model ----------------------------------------------------------------
 #******************************************************************************
-# Load post-processing functions
-source("R/functions.R") #@Jane: I would consider adding the cosure of function in the top rather then at the specific section where it is used.
-
 # 05.1 Create transition probability arrays for standard of care (SoC) and treatment (Trt)
 l_P_SoC <- f_create_transition_array(m_r_HS1,
                                      m_r_death_H,
@@ -146,9 +142,9 @@ l_P_Trt <- f_create_transition_array(m_r_HS1,
                                      m_r_death_H,
                                      r_S1H, r_S1S2,
                                      hr_S1, hr_S2,
-                                    hr_S1S2_Trt = hr_S1S2_Trt)
+                                     hr_S1S2_Trt = hr_S1S2_Trt)
 
-# Store the items from the list in specific R structures
+# Store elements returned from f_create_transition_array()
 a_P_SoC        <- l_P_SoC$a_P
 a_P_Trt        <- l_P_Trt$a_P
 m_r_H_tot      <- l_P_SoC$m_r_H_tot
@@ -201,8 +197,6 @@ l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 
-# note only two difference with l_out_SoC_2023: l_SoC is now l_Trt and r_S1S2 is now r_S1S2_Trt
-#@Jane, please check if correct and help the reader see the differences 
 l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
                              period_year = 1,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
@@ -223,8 +217,6 @@ l_out_SoC_2100 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 
-# note only two difference with l_out_SoC_2100: l_SoC is now l_Trt and r_S1S2 is now r_S1S2_Trt
-#@Jane, please check if correct and help the reader see the differences 
 l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
                              period_year = n_years,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
@@ -234,7 +226,10 @@ l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"),
                              s_from = "S1", s_to = "S2")
 
-# Make a copy 
+# Make a renamed copy for ease of use in obtaining outcomes 
+# Note: the "_2023 or _2100" indexing is only needed when obtaining period-specific 
+# survival and corresponding restricted life expectancy to distinguish between the use of 
+# 2023 and 2100 transition rates
 l_out_SoC <- l_out_SoC_2023
 l_out_Trt <- l_out_Trt_2023
 
@@ -250,7 +245,7 @@ l_out_Trt$m_prev_age
 l_out_SoC$m_inc_age     # age-specific incidence
 l_out_Trt$m_inc_age
 
-l_out_SoC$v_period_surv # period-specific survival
+l_out_SoC$v_period_surv # period-specific survival (2023 transition rates)
 l_out_Trt$v_period_surv
 
 l_out_SoC$v_birth_surv  # birth cohort-specific survival
@@ -314,11 +309,11 @@ struc_contribution <- (struc_part / tot_change) * 100
 ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = l_out_SoC$v_prev_crude * 100, 
                          Prevalence_Trt = l_out_Trt$v_prev_crude * 100), 
-       aes(x = Year)) + ylim(0,5) +
+       aes(x = Year)) + ylim(0, 5) +
   geom_line(aes(y = Prevalence_SoC, color = "Standard of Care",
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment", linetype = "Treatment")) +
-  labs(x = "Year", y = "Crude prevalence (%)", color = "Strategy",
+  labs(x = "Calendar year", y = "Crude prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
@@ -338,7 +333,7 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Year", y = "Crude incidence (per 1,000 person-years)",
+  labs(x = "Calendar year", y = "Crude incidence (per 1,000 person-years)",
        color = "Strategy", linetype = "Strategy") +
   theme_minimal() +
   theme(legend.position = "none",
@@ -387,7 +382,7 @@ ggplot(data = data.frame(
   geom_line(aes(y = Prevalence_diff)) +
   facet_wrap(~Year) +
   labs(x = "Age (in years)", 
-       y = "Difference in age-specific prevalence\nbetween Standard of Care and Treatment (%)") +
+       y = "Difference in age-specific prevalence\nbetween Standard of Care and Treatment\n(percentage points)") +
   ylim(0, 4) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
@@ -407,7 +402,7 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment", linetype = "Treatment")) +
   facet_wrap(~Year) +
-  labs(x = "Age (years)", y = "Age-specific incidence (per 1,000 person-years)", 
+  labs(x = "Age (in years)", y = "Age-specific incidence (per 1,000 person-years)", 
        color = "Strategy", linetype = "Strategy") +
   scale_x_continuous(
     limits = c(0, 100),
@@ -430,7 +425,7 @@ ggplot(data = data.frame(
 ), aes(x = Age)) +
   geom_line(aes(y = Incidence_diff)) +
   facet_wrap(~Year) +
-  labs(x = "Age (years)", y = "Difference in age-specific incidence (per 1,000 person-years)
+  labs(x = "Age (in years)", y = "Difference in age-specific incidence (per 1,000 person-years)
        between Standard of Care and Treatment") +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
@@ -445,7 +440,7 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Year", y = "Age-adjusted prevalence (%)", color = "Strategy",
+  labs(x = "Calendar year", y = "Age-adjusted prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
   ylim(0, 4) +
   theme_minimal() +
@@ -464,7 +459,7 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Year", y = "Age-adjusted incidence\n(per 1,000 person-years)",
+  labs(x = "Calendar year", y = "Age-adjusted incidence\n(per 1,000 person-years)",
        color = "Strategy", linetype = "Strategy") +
   ylim(0, 4) +
   theme_minimal() +
@@ -486,7 +481,7 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Incident_cases_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Year", y = "Annual incident cases (millions)", color = "Strategy",
+  labs(x = "Calendar year", y = "Annual incident cases (millions)", color = "Strategy",
        linetype = "Strategy") +
   scale_y_continuous(
     labels = function(x) x / 1e6,
@@ -511,7 +506,7 @@ ggplot(data = data.frame(
   Cumulative_cases_averted = v_cum_cases_averted), 
   aes(x = Year, y = Cumulative_cases_averted)) +
   geom_line() +
-  labs(x = "Year", y = "Cumulative cases averted,\nTreatment vs. Standard of Care (millions)") +
+  labs(x = "Calendar year", y = "Cumulative cases averted,\nTreatment vs. Standard of Care (millions)") +
   scale_y_continuous(
     labels = scales::label_number(scale = 1e-6)
   ) +
@@ -532,7 +527,7 @@ ggplot(data = data.frame(
   geom_line(aes(y = Pop_SoC, color = "Standard of Care",
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Pop_Trt, color = "Treatment", linetype = "Treatment")) +
-  labs(x = "Year", y = "Total population size (millions)", color = "Strategy",
+  labs(x = "Calendar year", y = "Total population size (millions)", color = "Strategy",
        linetype = "Strategy") +
   scale_y_continuous(
     labels = scales::label_number(scale = 1e-6)
@@ -552,7 +547,7 @@ ggplot(data = data.frame(
                 linetype = "Modeled population\n(Standard of Care)")) +
   geom_line(aes(y = Pop_Census, color = "US Census projections",
                 linetype = "US Census projections")) +
-  labs(x = "Year", y = "Total population size (millions)", color = "Population projection",
+  labs(x = "Calendar year", y = "Total population size (millions)", color = "Population projection",
        linetype = "Population projection") +
   scale_y_continuous(
     labels = scales::label_number(scale = 1e-6)
@@ -574,7 +569,7 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Birth_surv_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Age", y = "Birth cohort-specific survival", color = "Strategy",
+  labs(x = "Age (in years)", y = "Birth cohort-specific survival", color = "Strategy",
        linetype = "Strategy") +
   theme_minimal()
 
@@ -588,12 +583,11 @@ ggplot(data = data.frame(
                 linetype = "Standard of Care")) +
   geom_line(aes(y = Period_surv_Trt, color = "Treatment",
                 linetype = "Treatment")) +
-  labs(x = "Age", y = "Period-specific survival", color = "Strategy",
+  labs(x = "Age (in years)", y = "Period-specific survival", color = "Strategy",
        linetype = "Strategy") +
   theme_minimal()
 
-# Hexamap: age-specific prevalence of Sicker state for SoC & Treatment
-
+# Hexamap: age-specific prevalence of Sicker state for SoC & Trt
 hexamap(l_out_SoC$m_prev_age * 100,
         first_age = 0,
         first_period = n_year_min,
@@ -618,10 +612,10 @@ hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute differen
         interval = 1,
         isoline_interval = 5,
         title_text = "",
-        scale_units = "Difference in\nage-specific prevalence (%)",
+        scale_units = "Difference in\nage-specific prevalence (percentage points)",
         label_size = 0.6)
 
-# Hexamap: age-specific incidence of Sicker state for SoC & Treatment
+# Hexamap: age-specific incidence of Sicker state for SoC & Trt
 hexamap(l_out_SoC$m_inc_age * 1000,
         first_age = 0,
         first_period = n_year_min,
