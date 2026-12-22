@@ -22,7 +22,7 @@ The case study also shows that three modeling choices that are inconsequential o
 2. **A model-consistent initial population.** Starting with Sick and Sicker shares that rise linearly with age gives a crude prevalence of 6.36% in 2023 that keeps falling until 2070. A burn-in avoids this artifact.
 3. **State-specific mortality consistent with all-cause mortality.** Applying Census all-cause mortality to the Healthy state and scaling it up by hazard ratios for the Sick and Sicker states produces 26% more deaths in 2023 than the Census implies, about 22 million of the 82 million gap with the Census population in 2100.
 
-![Crude prevalence of the Sicker state by strategy](figs/crude_prevalence.png)
+![Crude prevalence of the Sicker state by strategy](figs/crude_prev.pdf)
 
 *Crude prevalence of the Sicker state under the standard of care and the treatment, 2023-2100. Produced by `analysis/pSTM.R`.*
 
