@@ -271,6 +271,8 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
 f_create_m_G <- function(df_std2000) {
   v_breaks <- c(-1, 0, 1, 4, 5, 8, 9, 11, 14, 17, 19, 24, 29, 34,
                 39, 44, 49, 54, 59, 64, 69, 74, 79, 84, Inf)
+  #* Labels are assigned to the age intervals by position, so the rows of
+  #* std2000.csv must be in increasing age order (Under 1 year, 1 year, ..., 85+ years)
   v_grp <- cut(n_age_min:n_age_max, breaks = v_breaks,
                labels = df_std2000$age_group, right = TRUE)
   m_G <- outer(df_std2000$age_group, as.character(v_grp), "==") * 1
