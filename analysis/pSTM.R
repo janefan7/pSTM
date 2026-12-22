@@ -168,9 +168,14 @@ l_SoC <- f_run_pop_model(a_P_SoC, m_init, v_newborns,
                          v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
                          open_top = TRUE, track_transitions = TRUE)
 
-l_Trt <- f_run_pop_model(a_P_Trt, m_init, v_newborns, 
+l_Trt <- f_run_pop_model(a_P_Trt, m_init, v_newborns,
                          v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0),
                          open_top = TRUE, track_transitions = TRUE)
+
+# Population accounting (Section 2): alive + dead = initial population + cumulative births
+v_total_expected <- sum(m_init) + cumsum(c(0, v_newborns[-1]))
+stopifnot(max(abs(apply(l_SoC$a_M, 3, sum) - v_total_expected)) / max(v_total_expected) < 1e-12,
+          max(abs(apply(l_Trt$a_M, 3, sum) - v_total_expected)) / max(v_total_expected) < 1e-12)
 
 # 05.4 Obtain synthetic population traces for period-specific survival and life expectancy
 # for SoC and Trt
