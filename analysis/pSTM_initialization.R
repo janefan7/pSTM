@@ -113,15 +113,20 @@ df_init_plot <- data.frame(
                           levels = c("Burn-in", "Linear with age",
                                      "Linear with age, rescaled")))
 
-ggplot(df_init_plot, aes(x = Year, y = Prevalence,
+gg_initialization <- ggplot(df_init_plot, aes(x = Year, y = Prevalence,
                          color = Initialization, linetype = Initialization)) +
-  geom_line() +
+  geom_line(linewidth = 1) +
   labs(x = "Calendar year", y = "Crude prevalence (%)",
        color = "Initialization", linetype = "Initialization") +
   ylim(0, NA) +
   theme_minimal() +
   theme(text = element_text(size = 14),
+        legend.position = "inside", legend.position.inside = c(0.95, 0.95),
+        legend.justification = c("right", "top"),
+        legend.key.width = unit(1, "cm"),
         legend.background = element_blank(),
         axis.title.x = element_text(margin = margin(t = 10)),
         axis.title.y = element_text(margin = margin(r = 10)))
+gg_initialization
+ggsave("figs/initialization.pdf", gg_initialization, width = 6.5, height = 5)
              
