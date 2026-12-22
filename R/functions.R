@@ -174,7 +174,13 @@ f_burn_in <- function(a_P, v_pop_target, v_newborns_burn_in, n_burn = 200) {
 
 ## Function to calculate exact person-years at risk under constant within-cycle transition rates
 f_py_exact <- function(m_n, m_lambda, m_q, delta_t = 1) {
-  m_n * (delta_t - (m_q / m_lambda) * (delta_t - (1 - exp(-m_lambda * delta_t)) / m_lambda))
+  #* expected time at risk per person (Eq. 12); with no exits (lambda = 0) everyone
+  #* is at risk for the full cycle
+  m_py_person <- ifelse(m_lambda > 0,
+                        delta_t - (m_q / m_lambda) *
+                          (delta_t - (1 - exp(-m_lambda * delta_t)) / m_lambda),
+                        delta_t)
+  m_n * m_py_person
 }
 
 ## Epidemiological outcomes
