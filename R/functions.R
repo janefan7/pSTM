@@ -43,7 +43,10 @@ f_create_transition_array <- function(m_r_HS1,
   
   # From D: absorbing state
   a_P["D","D", , ] <- 1
-  
+
+  # Eq. (4), second case: a state with no exits (r_tot = 0) gives 0/0 above
+  a_P[is.nan(a_P)] <- 0
+
   return(list(
     a_P          = a_P,
     m_r_H_tot    = m_r_H_tot,
