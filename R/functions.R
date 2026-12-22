@@ -83,9 +83,9 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
       # Element [r, s] = m_r(a, c_t) * p_rs(a, c_t): number moving from r to s.
       # R recycles v_from down each column, so row r of P is scaled by v_from[r]
       if (track_transitions) a_TR[a, , , t] <- v_from * a_P[, , a, t_P]
-      if (a < n_ages) {
+      if (a < n_ages) { # Eq. (2); for age n_A - 2 this is also the first term of Eq. (3)
         a_M[a + 1, , t + 1]  <- a_M[a + 1, , t + 1] + v_dest
-      } else if (open_top) { # open oldest class, Eq. (3)
+      } else if (open_top) { # open oldest class keeps its survivors, second term of Eq. (3)
         a_M[n_ages, , t + 1] <- a_M[n_ages, , t + 1] + v_dest
       } # closed: survivors leave
     }
