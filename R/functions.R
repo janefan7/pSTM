@@ -10,8 +10,8 @@ f_create_transition_array <- function(m_r_HS1,
                                       n_t_cycle_length = 1){
   # Rate matrices must be age x year with the dimensions used to build a_P
   # (n_ages and n_years are set in analysis/pSTM.R); otherwise R recycles them silently
-  stopifnot(identical(dim(m_r_HS1), c(n_ages, n_years)),
-            identical(dim(m_r_death_H), dim(m_r_HS1)))
+  stopifnot(isTRUE(all.equal(dim(m_r_HS1), c(n_ages, n_years))),
+            isTRUE(all.equal(dim(m_r_death_H), dim(m_r_HS1))))
 
   # Initialize transition probability array
   a_P <- array(0,
