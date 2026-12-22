@@ -560,7 +560,7 @@ ggplot(data = data.frame(
 
 # Plot birth cohort-specific survival by strategy
 ggplot(data = data.frame(
-  Age = 0:77,
+  Age = seq_along(l_out_SoC$v_birth_surv) - 1, # tau = 0, ..., H^B
   Birth_surv_SoC = l_out_SoC$v_birth_surv,
   Birth_surv_Trt = l_out_Trt$v_birth_surv),
   aes(x = Age)) +
@@ -574,7 +574,7 @@ ggplot(data = data.frame(
 
 # Plot period-specific survival by strategy
 ggplot(data = data.frame(
-  Age = 0:100,
+  Age = seq_along(l_out_SoC$v_period_surv) - 1, # tau = 0, ..., H^P
   Period_surv_SoC = l_out_SoC$v_period_surv,
   Period_surv_Trt = l_out_Trt$v_period_surv),
   aes(x = Age)) +
