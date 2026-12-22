@@ -60,7 +60,10 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
   n_states  <- ncol(m_init)
   n_cycles  <- length(v_newborns) - 1
   n_P_years <- dim(a_P)[4] # 1 => time-invariant rates (used by the burn-in)
-  
+  # States must be in the same order in m_init, a_P and v_birth_state
+  stopifnot(identical(colnames(m_init), dimnames(a_P)[[1]]),
+            identical(names(v_birth_state), colnames(m_init)))
+
   # Population trace [age, state, year]
   a_M <- array(0, dim = c(n_ages, n_states, n_cycles + 1),
                dimnames = list(rownames(m_init), colnames(m_init), 
