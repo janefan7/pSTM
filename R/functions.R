@@ -176,7 +176,9 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
                        m_r_H_tot, m_r_S1_tot, m_q_H, m_q_S1,
                        n_t_cycle_length = 1,
                        v_states_dis = "S2", v_states_risk = c("H", "S1"), s_from = "S1", s_to = "S2") {
-  max_tau <- min(n_ages - 1, n_cycles) # max number of cycles for survival measures
+  #* birth cohort horizon H^B = min(a_max - a_0, c_max - c_b) (Section 5.5): a cohort
+  #* entering in year c_b is observed for n_cycles - (c_b - c_0) cycles
+  max_tau <- min(n_ages - 1, n_cycles - (birth_year - 1))
   tau <- 0:max_tau
   ages <- 0:(n_ages - 1)
   max_age <- n_ages - 1
