@@ -305,7 +305,7 @@ struc_contribution <- (struc_part / tot_change) * 100
 
 # 06.5 Visualizations
 # Plot crude prevalence of Sicker state by strategy and year
-ggplot(data = data.frame(Year = as.numeric(v_names_years), 
+gg_prev_crude <- ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = l_out_SoC$v_prev_crude * 100, 
                          Prevalence_Trt = l_out_Trt$v_prev_crude * 100), 
        aes(x = Year)) + ylim(0, 5) +
@@ -321,6 +321,11 @@ ggplot(data = data.frame(Year = as.numeric(v_names_years),
         text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
+gg_prev_crude
+# Save this figure for the README
+dir.create("figs", showWarnings = FALSE)
+ggsave("figs/crude_prevalence.png", gg_prev_crude, width = 8, height = 5,
+       dpi = 150, bg = "white")
 
 # Plot crude incidence of Sicker state by strategy and year
 ggplot(data = data.frame(
