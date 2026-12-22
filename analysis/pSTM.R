@@ -328,6 +328,7 @@ gg_prev_crude <- ggplot(data = data.frame(Year = as.numeric(v_names_years),
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_prev_crude
 ggsave("figs/crude_prev.pdf", gg_prev_crude, width = 6.5, height = 5)
+ggsave("figs/crude_prev.png", gg_prev_crude, width = 6.5, height = 5) # for README
 
 # Plot crude incidence of Sicker state by strategy and year
 gg_inc_crude <- ggplot(data = data.frame(
