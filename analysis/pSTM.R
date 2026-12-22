@@ -65,7 +65,9 @@ n_ages   <- length(v_names_ages)     #* number of age classes  (n_A = 101)
 n_years  <- length(v_names_years)    #* number of calendar years (78)
 n_cycles <- n_years - 1              #* number of transitions   (n_T = 77)
 n_states <- length(v_names_states)   #* number of health states (n_S = 4)
-n_t_cycle_length <- 1                #* cycle length, in years (Delta t)
+n_t_cycle_length <- 1                #* cycle length, in years (Delta t). Age classes,
+                                     #* calendar years and Census inputs are annual: a monthly
+                                     #* model also needs monthly ages and inputs (Section 2)
 
 v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0) # new births are born into H
 
@@ -135,13 +137,15 @@ l_P_SoC <- f_create_transition_array(m_r_HS1,
                                      m_r_death_H,
                                      r_S1H, r_S1S2,
                                      hr_S1, hr_S2,
-                                     hr_S1S2_Trt = 1)
+                                     hr_S1S2_Trt = 1,
+                                     n_t_cycle_length = n_t_cycle_length)
 
 l_P_Trt <- f_create_transition_array(m_r_HS1,
                                      m_r_death_H,
                                      r_S1H, r_S1S2,
                                      hr_S1, hr_S2,
-                                     hr_S1S2_Trt = hr_S1S2_Trt)
+                                     hr_S1S2_Trt = hr_S1S2_Trt,
+                                     n_t_cycle_length = n_t_cycle_length)
 
 # Store elements returned from f_create_transition_array()
 a_P_SoC        <- l_P_SoC$a_P
@@ -192,7 +196,7 @@ l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_SoC,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2 + m_r_death_S1,
-                             n_t_cycle_length = 1,
+                             n_t_cycle_length = n_t_cycle_length,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
@@ -200,7 +204,7 @@ l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2_Trt + m_r_death_S1,
-                             n_t_cycle_length = 1,
+                             n_t_cycle_length = n_t_cycle_length,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 
@@ -210,7 +214,7 @@ l_out_SoC_2100 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_SoC,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2 + m_r_death_S1,
-                             n_t_cycle_length = 1,
+                             n_t_cycle_length = n_t_cycle_length,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
@@ -218,7 +222,7 @@ l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
                              m_r_H_tot = m_r_H_tot, m_r_S1_tot = m_r_S1_tot_Trt,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2_Trt + m_r_death_S1,
-                             n_t_cycle_length = 1,
+                             n_t_cycle_length = n_t_cycle_length,
                              v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 # Make a renamed copy for ease of use in obtaining outcomes 
