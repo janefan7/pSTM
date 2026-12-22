@@ -183,9 +183,10 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
                        m_r_H_tot, m_r_S1_tot, m_q_H, m_q_S1,
                        n_t_cycle_length = 1,
                        v_states_dis = "S2", v_states_risk = c("H", "S1")) {
-  #* birth cohort horizon H^B = min(a_max - a_0, c_max - c_b) (Section 5.5): a cohort
-  #* entering in year c_b is observed for n_cycles - (c_b - c_0) cycles
-  max_tau <- min(n_ages - 1, n_cycles - (birth_year - 1))
+  #* birth cohort horizon H^B = min(a_max - a_0 - 1, c_max - c_b) (Section 5.5): a cohort
+  #* entering in year c_b is observed for n_cycles - (c_b - c_0) cycles, and only up to
+  #* age n_A - 2 because the open oldest class pools birth cohorts (Section 5.4.1)
+  max_tau <- min(n_ages - 2, n_cycles - (birth_year - 1))
   tau <- 0:max_tau
   ages <- 0:(n_ages - 1)
   max_age <- n_ages - 1
