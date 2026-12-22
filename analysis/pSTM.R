@@ -681,7 +681,7 @@ hexamap(l_out_Trt$m_inc_age * 1000,
         scale_units = "Age-specific incidence\n(per 1,000 person-years)\nunder Treatment",
         label_size = 0.6)
 
-pdf("figures/hexamap_inc.pdf", width = 6.5, height = 6)
+pdf("figs/hexamap_inc.pdf", width = 6.5, height = 6)
 hexamap((l_out_SoC$m_inc_age - l_out_Trt$m_inc_age) * 1000, # absolute difference
         first_age = 0,
         first_period = n_year_min,
