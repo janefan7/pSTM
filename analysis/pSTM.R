@@ -35,12 +35,9 @@ rm(list = ls())
 #******************************************************************************
 # 01 Load packages ------------------------------------------------------------
 #******************************************************************************
-library(dplyr)
 library(ggplot2)
 library(scales) #for pretty_breaks
-library(tidyr)
-library(stringr)
-library("hexamap") 
+library("hexamap")
 
 # Package environment management with renv
 # renv::restore()  # Restore package versions after cloning or downloading the repository
@@ -180,11 +177,9 @@ stopifnot(max(abs(apply(l_SoC$a_M, 3, sum) - v_total_expected)) / max(v_total_ex
 # 05.4 Obtain synthetic population traces for period-specific survival and life expectancy
 # for SoC and Trt
 l_synthetic_SoC <- f_run_pop_model_synthetic(a_P_SoC,
-                                             v_newborns,
                                              v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0))
 
 l_synthetic_Trt <- f_run_pop_model_synthetic(a_P_Trt,
-                                             v_newborns,
                                              v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0))
 
 l_SoC <- c(l_SoC, l_synthetic_SoC)

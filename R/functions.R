@@ -104,7 +104,7 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
 }
 
 ## Synthetic population arrays for period-specific survival and life expectancy
-f_run_pop_model_synthetic <- function(a_P, v_newborns, 
+f_run_pop_model_synthetic <- function(a_P,
                                       v_birth_state = c(H = 1, S1 = 0, S2 = 0, D = 0)) {
   # Initialize synthetic population trace array for period-specific survival
   a_M_synthetic <- array(0,
@@ -112,12 +112,6 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
                          dimnames = list(v_names_ages, v_names_states, v_names_years))
   l_init <- 1
   a_M_synthetic[1, , ] <- l_init * v_birth_state
-
-  # Initialize synthetic transition-count arrays
-  a_TR_synthetic <- array(0,
-                          dim = c(n_ages, n_states, n_states, n_years),
-                          dimnames = list(v_names_ages, v_names_states,
-                                          v_names_states, v_names_years))
 
   n_P_years <- dim(a_P)[4] # 1 => time-invariant rates
   # Simulation loop over all years
@@ -133,10 +127,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
     
     # Destination state vector
     v_dest_synthetic <- as.vector(v_from_synthetic %*% a_P[, , a, t_P])
-    
-    # Transition counts
-    a_TR_synthetic[a, , , year] <- v_from_synthetic * a_P[, , a, t_P]
-    
+
     # Advance age while holding calendar year fixed
     if (a < n_ages) {
       a_M_synthetic[a + 1, , year] <- v_dest_synthetic
@@ -145,8 +136,7 @@ f_run_pop_model_synthetic <- function(a_P, v_newborns,
   }
   
   # Return results in a list
-  list(a_M_synthetic  = a_M_synthetic,
-       a_TR_synthetic = a_TR_synthetic)
+  list(a_M_synthetic = a_M_synthetic)
 }
 
 ## Burn-in to obtain a model-consistent initial state matrix ----
@@ -203,8 +193,6 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
   a_M  <- l_pstm$a_M
   a_M_synthetic <- l_pstm$a_M_synthetic # synthetic population trace array for period-specific survival
   a_TR <- l_pstm$a_TR
-  a_TR_synthetic <- l_pstm$a_TR_synthetic # synthetic transition-count array
-  n_T  <- dim(a_TR)[4]
   
   m_alive <- apply(a_M[, v_names_alive, , drop = FALSE], c(1, 3), sum)
   m_dis   <- apply(a_M[, v_states_dis,  , drop = FALSE], c(1, 3), sum)
