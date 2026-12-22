@@ -280,5 +280,7 @@ f_create_m_G <- function(df_std2000) {
 f_age_adjust <- function(m_num, m_den, m_G, v_w) {
   m_rate_g <- (m_G %*% m_num) / (m_G %*% m_den)
   m_rate_g[!is.finite(m_rate_g)] <- NA
-  return(colSums(m_rate_g * v_w, na.rm = TRUE))
+  #* Groups with no modeled ages (e.g., a model starting above age 0) have no rate;
+  #* rescale the remaining weights so they sum to 1 in each year (Eq. 10)
+  return(colSums(m_rate_g * v_w, na.rm = TRUE) / colSums(v_w * !is.na(m_rate_g)))
 }
