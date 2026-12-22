@@ -95,8 +95,10 @@ v_newborns      <- matrix(data = df_births_final$BIRTHS,
                           ncol = n_years, 
                           dimnames = list("newborns", v_names_years))
 
-# Census age-specific all-cause death rates by age and year 
+# Census age-specific all-cause death rates by age and year
 # (total nativity / sex / race and Hispanic origin)
+# Note: the Census file reports rates to 4 decimals, so a few low-mortality cells are
+# exactly 0 (ages 10-12 in 2097-2100); the effect on results is negligible
 v_select_mort <- with(df_mort_rate, NATIVITY == 0 & SEX == 0 & GROUP == 0)
 m_r_death_all <- t(as.matrix(df_mort_rate[v_select_mort, 
                                           paste0("ASDR_", n_age_min:n_age_max)]))
