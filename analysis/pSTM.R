@@ -193,8 +193,7 @@ l_out_SoC_2023 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2 + m_r_death_S1,
                              n_t_cycle_length = 1,
-                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                             s_from = "S1", s_to = "S2")
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
                              period_year = 1,
@@ -202,8 +201,7 @@ l_out_Trt_2023 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2_Trt + m_r_death_S1,
                              n_t_cycle_length = 1,
-                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                             s_from = "S1", s_to = "S2")
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 
 # Using 2100 transition rates
@@ -213,8 +211,7 @@ l_out_SoC_2100 <- f_outcomes(l_SoC, n_ages, n_cycles, birth_year = 1,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2 + m_r_death_S1,
                              n_t_cycle_length = 1,
-                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                             s_from = "S1", s_to = "S2")
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1, 
                              period_year = n_years,
@@ -222,8 +219,7 @@ l_out_Trt_2100 <- f_outcomes(l_Trt, n_ages, n_cycles, birth_year = 1,
                              m_q_H = m_r_death_H, 
                              m_q_S1 = r_S1S2_Trt + m_r_death_S1,
                              n_t_cycle_length = 1,
-                             v_states_dis = "S2", v_states_risk = c("H", "S1"),
-                             s_from = "S1", s_to = "S2")
+                             v_states_dis = "S2", v_states_risk = c("H", "S1"))
 
 # Make a renamed copy for ease of use in obtaining outcomes 
 # Note: the "_2023 or _2100" indexing is only needed when obtaining period-specific 

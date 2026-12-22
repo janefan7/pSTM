@@ -175,7 +175,7 @@ f_py_exact <- function(m_n, m_lambda, m_q, delta_t = 1) {
 f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
                        m_r_H_tot, m_r_S1_tot, m_q_H, m_q_S1,
                        n_t_cycle_length = 1,
-                       v_states_dis = "S2", v_states_risk = c("H", "S1"), s_from = "S1", s_to = "S2") {
+                       v_states_dis = "S2", v_states_risk = c("H", "S1")) {
   #* birth cohort horizon H^B = min(a_max - a_0, c_max - c_b) (Section 5.5): a cohort
   #* entering in year c_b is observed for n_cycles - (c_b - c_0) cycles
   max_tau <- min(n_ages - 1, n_cycles - (birth_year - 1))
@@ -195,8 +195,11 @@ f_outcomes <- function(l_pstm, n_ages, n_cycles, birth_year, period_year,
   m_prev_age <- m_dis / m_alive                     # age-specific
   v_prev_crude <- colSums(m_dis) / colSums(m_alive) # crude
   
-  m_inc_n  <- a_TR[, s_from, s_to, ]                # incident cases
-  #* exact expected person-time at risk under constant within-cycle rates (Eq. 12)
+  #* incident cases (Eq. 11): sum over at-risk origin states r in R (v_states_risk)
+  #* and disease destination states s in Dis (v_states_dis)
+  m_inc_n  <- apply(a_TR[, v_states_risk, v_states_dis, , drop = FALSE], c(1, 4), sum)
+  #* exact expected person-time at risk under constant within-cycle rates (Eq. 12);
+  #* one term per state in R = {H, S1}, so these lines must match v_states_risk
   m_py <- f_py_exact(a_M[, "H",  1:n_cycles], m_r_H_tot[, 1:n_cycles],
                      m_q_H[, 1:n_cycles], delta_t) +
     f_py_exact(a_M[, "S1", 1:n_cycles], m_r_S1_tot[, 1:n_cycles],
