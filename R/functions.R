@@ -80,8 +80,8 @@ f_run_pop_model <- function(a_P, m_init, v_newborns,
     for (a in 1:n_ages) {
       v_from <- a_M[a, , t] # m(a, c_t)
       v_dest <- as.vector(v_from %*% a_P[, , a, t_P]) # m(a, c_t) P(a, c_t), Eq. (2)
-      # Element [r, s]: number moving from r to s (R recycles v_from across columns,
-      # element-wise multiplication preserves information about origin and destination states)
+      # Element [r, s] = m_r(a, c_t) * p_rs(a, c_t): number moving from r to s.
+      # R recycles v_from down each column, so row r of P is scaled by v_from[r]
       if (track_transitions) a_TR[a, , , t] <- v_from * a_P[, , a, t_P]
       if (a < n_ages) {
         a_M[a + 1, , t + 1]  <- a_M[a + 1, , t + 1] + v_dest
