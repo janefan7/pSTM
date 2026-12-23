@@ -32,17 +32,19 @@ f_crude_prev <- function(a_M) {
 }
 
 ## Summary of an alternative start relative to the burn-in projection
+#* year_first_above_tol: first year in which the absolute gap exceeds `tol`
 #* year_within_tol: first year from which the absolute gap stays below `tol`
 #* (0.001 = 0.1 percentage points) for the rest of the projection
 f_init_summary <- function(v_prev, v_prev_ref, v_years, tol = 0.001) {
   v_gap <- abs(v_prev - v_prev_ref)
   v_ok  <- rev(cumprod(rev(v_gap < tol))) == 1
-  data.frame(prev_2023_pct   = 100 * v_prev[1],
-             min_prev_pct    = 100 * min(v_prev),
-             year_min        = v_years[which.min(v_prev)],
-             max_gap_pp      = 100 * max(v_gap),
-             year_max_gap    = v_years[which.max(v_gap)],
-             year_within_tol = if (any(v_ok)) v_years[which(v_ok)[1]] else NA)
+  data.frame(prev_2023_pct        = 100 * v_prev[1],
+             min_prev_pct         = 100 * min(v_prev),
+             year_min             = v_years[which.min(v_prev)],
+             max_gap_pp           = 100 * max(v_gap),
+             year_max_gap         = v_years[which.max(v_gap)],
+             year_first_above_tol = if (any(v_gap > tol)) v_years[which(v_gap > tol)[1]] else NA,
+             year_within_tol      = if (any(v_ok)) v_years[which(v_ok)[1]] else NA)
 }
 
 #******************************************************************************
@@ -111,15 +113,20 @@ df_init_plot <- data.frame(
                           levels = c("Burn-in", "Linear with age",
                                      "Linear with age, rescaled")))
 
-ggplot(df_init_plot, aes(x = Year, y = Prevalence,
+gg_initialization <- ggplot(df_init_plot, aes(x = Year, y = Prevalence,
                          color = Initialization, linetype = Initialization)) +
-  geom_line() +
+  geom_line(linewidth = 1) +
   labs(x = "Calendar year", y = "Crude prevalence (%)",
        color = "Initialization", linetype = "Initialization") +
   ylim(0, NA) +
   theme_minimal() +
   theme(text = element_text(size = 14),
+        legend.position = "inside", legend.position.inside = c(0.95, 0.95),
+        legend.justification = c("right", "top"),
+        legend.key.width = unit(1, "cm"),
         legend.background = element_blank(),
         axis.title.x = element_text(margin = margin(t = 10)),
         axis.title.y = element_text(margin = margin(r = 10)))
+gg_initialization
+ggsave("figs/initialization.png", gg_initialization, width = 6.5, height = 5, dpi = 300)
              

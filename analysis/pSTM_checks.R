@@ -7,7 +7,8 @@
 #* repository:
 #*   1. Conditional-on-surviving vs. competing risks transition probabilities
 #*      (Section "Comparison with the conditional-on-surviving construction").
-#*   2. Burn-in length: rho, the minimum K, and convergence at K = 200
+#*   2. Burn-in length: rho, the first iteration at which the tolerance is
+#*      met, and convergence at K = 200
 #*      (Section on the initial state matrix).
 #*   3. Demographic validation: population accounting, modeled vs. Census
 #*      population, and excess deaths from applying hazard ratios to all-cause
@@ -66,18 +67,14 @@ df_cond_vs_comp
 #******************************************************************************
 ## 04.1 rho: largest eigenvalue modulus of the living-state block of P(100+, 2023)
 n_rho <- max(Mod(eigen(a_P_SoC[v_names_alive, v_names_alive, n_ages, 1])$values))
-## 04.2 Minimum K for tolerance eps: K >= n_A - 1 + ln(eps) / ln(rho)
-n_eps  <- 1e-10
-n_Kmin <- (n_ages - 1) + ceiling(log(n_eps) / log(n_rho))
 #* rho is the long-run annual survival of the open 100+ class (between the
 #* state-specific survival probabilities at that age).
-#* Manuscript: about two-thirds of the 100+ class survive each year; a
-#* tolerance of 1e-10 is reached after 156 iterations
+#* Manuscript: about two-thirds of the 100+ class survive each year
 round(n_rho, 3)
-n_Kmin
 
-## 04.3 Convergence: change in age-specific state proportions between iterations
+## 04.2 Convergence: change in age-specific state proportions between iterations
 n_burn <- 200
+n_eps  <- 1e-10 # tolerance
 a_P_2023 <- a_P_SoC[, , , 1, drop = FALSE]
 a_M_burn <- f_run_pop_model(a_P_2023,
                             m_init = cbind(H = m_pop_census[, 1], S1 = 0, S2 = 0, D = 0),
@@ -86,12 +83,29 @@ a_M_burn <- f_run_pop_model(a_P_2023,
                             open_top = TRUE, track_transitions = FALSE)$a_M
 ## Proportions among the living, by age, at each burn-in iteration
 f_prop_alive <- function(m) m[, v_names_alive] / rowSums(m[, v_names_alive])
+#* v_max_change[k]: largest change in any proportion between iterations k - 1
+#* and k (slice 1 of a_M_burn is iteration 0, slice k + 1 is iteration k)
 v_max_change <- sapply(2:(n_burn + 1), function(k)
   max(abs(f_prop_alive(a_M_burn[, , k]) - f_prop_alive(a_M_burn[, , k - 1]))))
-#* Manuscript: the largest change between successive iterations at K = 200 is
-#* numerically zero
+
+## 04.3 Number of iterations reported in the manuscript: the first iteration at
+## which the largest change falls below the tolerance (Section 4)
+n_K_tol <- which(v_max_change < n_eps)[1]
+## Check: once below the tolerance, the change stays below it up to K = 200
+stopifnot(all(v_max_change[n_K_tol:n_burn] < n_eps))
+#* Manuscript: a tolerance of 1e-10 was reached after 131 iterations; at K = 200
+#* the largest change between successive iterations is numerically zero
+n_K_tol
 v_max_change[n_burn]
-## Largest change after K_min iterations (should be below eps)
+
+## 04.4 Secondary, not reported in the manuscript: analytic bound on K
+#* After n_A - 1 iterations every age class below the open one consists only of
+#* burn-in births; from then on the remaining deviation in the open class shrinks
+#* by about rho per iteration, so K >= n_A - 1 + ln(eps) / ln(rho). The bound is
+#* conservative: 156 iterations, vs. 131 needed in 04.3
+n_Kmin <- (n_ages - 1) + ceiling(log(n_eps) / log(n_rho))
+n_Kmin
+## Largest change after K_min iterations (below the tolerance)
 v_max_change[n_Kmin]
 
 #******************************************************************************
