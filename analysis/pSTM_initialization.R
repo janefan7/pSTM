@@ -128,5 +128,5 @@ gg_initialization <- ggplot(df_init_plot, aes(x = Year, y = Prevalence,
         axis.title.x = element_text(margin = margin(t = 10)),
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_initialization
-ggsave("figs/initialization.pdf", gg_initialization, width = 6.5, height = 5)
+ggsave("figs/initialization.png", gg_initialization, width = 6.5, height = 5, dpi = 300)
              
