@@ -327,8 +327,7 @@ gg_prev_crude <- ggplot(data = data.frame(Year = as.numeric(v_names_years),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_prev_crude
-ggsave("figs/crude_prev.pdf", gg_prev_crude, width = 6.5, height = 5)
-ggsave("figs/crude_prev.png", gg_prev_crude, width = 6.5, height = 5) # for README
+ggsave("figs/crude_prev.png", gg_prev_crude, width = 6.5, height = 5, dpi = 300) # for README
 
 # Plot crude incidence of Sicker state by strategy and year
 gg_inc_crude <- ggplot(data = data.frame(
@@ -348,7 +347,7 @@ gg_inc_crude <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_inc_crude
-ggsave("figs/crude_inc.pdf", gg_inc_crude, width = 6.5, height = 5)
+ggsave("figs/crude_inc.png", gg_inc_crude, width = 6.5, height = 5, dpi = 300)
 
 # Plot age-specific prevalence of Sicker state by strategy and for select years 
 # (2023, 2050, 2075, 2100)
@@ -381,7 +380,7 @@ gg_prev_age <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_prev_age
-ggsave("figs/age_prev.pdf", gg_prev_age, width = 6.5, height = 5)
+ggsave("figs/age_prev.png", gg_prev_age, width = 6.5, height = 5, dpi = 300)
 
 # Plot difference in age-specific prevalence of Sicker state between strategies 
 # for select years (2023, 2050, 2075, 2100)
@@ -430,7 +429,7 @@ gg_inc_age <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_inc_age
-ggsave("figs/age_inc.pdf", gg_inc_age, width = 6.5, height = 5)
+ggsave("figs/age_inc.png", gg_inc_age, width = 6.5, height = 5, dpi = 300)
 
 # Plot difference in age-specific incidence of Sicker state between strategies 
 # for select years (2023, 2050, 2075, 2099)
@@ -468,7 +467,7 @@ gg_prev_adj <- ggplot(data = data.frame(Year = as.numeric(v_names_years),
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_prev_adj
-ggsave("figs/adj_prev.pdf", gg_prev_adj, width = 6.5, height = 5)
+ggsave("figs/adj_prev.png", gg_prev_adj, width = 6.5, height = 5, dpi = 300)
 
 # Plot age-adjusted incidence of Sicker state by strategy
 gg_inc_adj <- ggplot(data = data.frame(
@@ -489,7 +488,7 @@ gg_inc_adj <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_inc_adj
-ggsave("figs/adj_inc.pdf", gg_inc_adj, width = 6.5, height = 5)
+ggsave("figs/adj_inc.png", gg_inc_adj, width = 6.5, height = 5, dpi = 300)
 
 # Plot annual incident Sicker cases by strategy
 v_inc_cases_SoC <- colSums(l_out_SoC$m_inc_n) # incident cases under SoC by year
@@ -522,7 +521,7 @@ gg_inc_cases <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_inc_cases
-ggsave("figs/inc_cases.pdf", gg_inc_cases, width = 6.5, height = 5)
+ggsave("figs/inc_cases.png", gg_inc_cases, width = 6.5, height = 5, dpi = 300)
 
 # Plot cumulative cases averted by Trt vs. SoC
 v_cum_cases_averted <- cumsum(v_inc_cases_SoC - v_inc_cases_Trt)
@@ -539,7 +538,7 @@ gg_cum_cases_averted <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_cum_cases_averted
-ggsave("figs/cum_cases_averted.pdf", gg_cum_cases_averted, width = 6.5, height = 5)
+ggsave("figs/cum_cases_averted.png", gg_cum_cases_averted, width = 6.5, height = 5, dpi = 300)
 
 # Plot population size by strategy and year
 v_pop_SoC <- colSums(l_out_SoC$m_alive) # living population under SoC by year
@@ -591,7 +590,7 @@ gg_pop_compare <- ggplot(data = data.frame(
         axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
 gg_pop_compare
-ggsave("figs/pop_compare.pdf", gg_pop_compare, width = 6.5, height = 5)
+ggsave("figs/pop_compare.png", gg_pop_compare, width = 6.5, height = 5, dpi = 300)
 
 # Plot birth cohort-specific survival by strategy
 ggplot(data = data.frame(
@@ -652,7 +651,7 @@ hexamap(l_out_Trt$m_prev_age * 100,
         scale_units = "Age-specific prevalence\nunder Treatment (%)",
         label_size = 0.6)
 
-pdf("figs/hexamap_prev.pdf", width = 6.5, height = 6)
+png("figs/hexamap_prev.png", width = 6.5, height = 6, units = "in", res = 300)
 hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute difference
         first_age = 0,
         first_period = n_year_min,
@@ -661,7 +660,7 @@ hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute differen
         title_text = "",
         scale_units = "Difference in\nage-specific prevalence\n(percentage points)",
         label_size = 0.6)
-dev.off()
+invisible(dev.off())
 
 # Hexamap: age-specific incidence of Sicker state for SoC & Trt
 hexamap(l_out_SoC$m_inc_age * 1000,
@@ -682,7 +681,7 @@ hexamap(l_out_Trt$m_inc_age * 1000,
         scale_units = "Age-specific incidence\n(per 1,000 person-years)\nunder Treatment",
         label_size = 0.6)
 
-pdf("figs/hexamap_inc.pdf", width = 6.5, height = 6)
+png("figs/hexamap_inc.png", width = 6.5, height = 6, units = "in", res = 300)
 hexamap((l_out_SoC$m_inc_age - l_out_Trt$m_inc_age) * 1000, # absolute difference
         first_age = 0,
         first_period = n_year_min,
@@ -691,4 +690,4 @@ hexamap((l_out_SoC$m_inc_age - l_out_Trt$m_inc_age) * 1000, # absolute differenc
         title_text = "",
         scale_units = "Difference in\nage-specific incidence\n(per 1,000 person-years)",
         label_size = 0.6)
-dev.off()
+invisible(dev.off())
