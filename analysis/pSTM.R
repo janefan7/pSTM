@@ -339,7 +339,7 @@ gg_inc_crude <- ggplot(data = data.frame(
                 linetype = "Standard of Care"), linewidth = 1) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment",
                 linetype = "Treatment"), linewidth = 1) +
-  labs(x = "Calendar year", y = "Crude incidence (per 1,000 person-years)",
+  labs(x = "Calendar year", y = "Crude incidence\n(per 1,000 person-years)",
        color = "Strategy", linetype = "Strategy") +
   theme_minimal() +
   theme(legend.position = "none",
@@ -507,8 +507,7 @@ gg_inc_cases <- ggplot(data = data.frame(
        linetype = "Strategy") +
   scale_y_continuous(
     labels = function(x) x / 1e6,
-    limits = c(0, NA),
-    expand = expansion(mult = c(0, 0.05))
+    limits = c(0, NA)
   ) +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
@@ -531,7 +530,7 @@ gg_cum_cases_averted <- ggplot(data = data.frame(
   Cumulative_cases_averted = v_cum_cases_averted), 
   aes(x = Year, y = Cumulative_cases_averted)) +
   geom_line() +
-  labs(x = "Calendar year", y = "Cumulative cases averted,\nTreatment vs. Standard of Care (millions)") +
+  labs(x = "Calendar year", y = "Cumulative cases averted (millions),\nTreatment vs. Standard of Care") +
   scale_y_continuous(labels = scales::label_number(scale = 1e-6)) +
   theme_minimal() +
   theme(text = element_text(size = 18),
