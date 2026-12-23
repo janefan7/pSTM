@@ -311,13 +311,14 @@ dir.create("figs", showWarnings = FALSE)
 gg_prev_crude <- ggplot(data = data.frame(Year = as.numeric(v_names_years), 
                          Prevalence_SoC = l_out_SoC$v_prev_crude * 100, 
                          Prevalence_Trt = l_out_Trt$v_prev_crude * 100), 
-       aes(x = Year)) + ylim(0, 5) +
+       aes(x = Year)) + 
   geom_line(aes(y = Prevalence_SoC, color = "Standard of Care",
                 linetype = "Standard of Care"), linewidth = 1) +
   geom_line(aes(y = Prevalence_Trt, color = "Treatment", linetype = "Treatment"),
             linewidth = 1) +
   labs(x = "Calendar year", y = "Crude prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
+  ylim(0, 5) +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
         legend.justification = c("left", "top"),
@@ -334,13 +335,14 @@ gg_inc_crude <- ggplot(data = data.frame(
   Year = as.numeric(v_names_years[-length(v_names_years)]),
   Incidence_SoC = l_out_SoC$v_inc_crude * 1000,
   Incidence_Trt = l_out_Trt$v_inc_crude * 1000), 
-  aes(x = Year)) + ylim(0, 5) +
+  aes(x = Year)) + 
   geom_line(aes(y = Incidence_SoC, color = "Standard of Care",
                 linetype = "Standard of Care"), linewidth = 1) +
   geom_line(aes(y = Incidence_Trt, color = "Treatment",
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Calendar year", y = "Crude incidence\n(per 1,000 person-years)",
        color = "Strategy", linetype = "Strategy") +
+  ylim(0, 5) +
   theme_minimal() +
   theme(legend.position = "none",
         text = element_text(size = 18),
@@ -396,7 +398,7 @@ ggplot(data = data.frame(
   facet_wrap(~Year) +
   labs(x = "Age (in years)", 
        y = "Difference in age-specific prevalence\nbetween Standard of Care and Treatment\n(percentage points)") +
-  ylim(0, 4) +
+  ylim(0, 5) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
@@ -422,6 +424,7 @@ gg_inc_age <- ggplot(data = data.frame(
     breaks = c(0, 25, 50, 75, 100),
     labels = c("0", "25", "50", "75", "100+")
   ) +
+  ylim(0, 25) +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
         legend.justification = c("left", "top"),
@@ -445,6 +448,7 @@ ggplot(data = data.frame(
   facet_wrap(~Year) +
   labs(x = "Age (in years)", y = "Difference in age-specific incidence (per 1,000 person-years)
        between Standard of Care and Treatment") +
+  ylim(0, 10) +
   theme_minimal() +
   theme(axis.title.x = element_text(margin = margin(t = 10)), 
         axis.title.y = element_text(margin = margin(r = 10)))
@@ -460,7 +464,7 @@ gg_prev_adj <- ggplot(data = data.frame(Year = as.numeric(v_names_years),
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Calendar year", y = "Age-adjusted prevalence (%)", color = "Strategy",
        linetype = "Strategy") +
-  ylim(0, 4) +
+  ylim(0, 5) +
   theme_minimal() +
   theme(legend.position = "none",
         text = element_text(size = 18),
@@ -481,7 +485,7 @@ gg_inc_adj <- ggplot(data = data.frame(
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Calendar year", y = "Age-adjusted incidence\n(per 1,000 person-years)",
        color = "Strategy", linetype = "Strategy") +
-  ylim(0, 4) +
+  ylim(0, 5) +
   theme_minimal() +
   theme(legend.position = "none",
         text = element_text(size = 18),
@@ -505,10 +509,8 @@ gg_inc_cases <- ggplot(data = data.frame(
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Calendar year", y = "Annual incident cases (millions)", color = "Strategy",
        linetype = "Strategy") +
-  scale_y_continuous(
-    labels = function(x) x / 1e6,
-    limits = c(0, NA)
-  ) +
+  scale_y_continuous(limits = c(0, 1.5e6), 
+                     labels = function(x) x / 1e6) +
   theme_minimal() +
   theme(legend.position = "inside", legend.position.inside = c(0.05, 0.95),
         legend.justification = c("left", "top"),
@@ -531,7 +533,8 @@ gg_cum_cases_averted <- ggplot(data = data.frame(
   aes(x = Year, y = Cumulative_cases_averted)) +
   geom_line() +
   labs(x = "Calendar year", y = "Cumulative cases averted (millions),\nTreatment vs. Standard of Care") +
-  scale_y_continuous(labels = scales::label_number(scale = 1e-6)) +
+  scale_y_continuous(limits = c(0, 30e6),
+                     labels = scales::label_number(scale = 1e-6)) +
   theme_minimal() +
   theme(text = element_text(size = 18),
         axis.title.x = element_text(margin = margin(t = 10)), 
@@ -554,7 +557,8 @@ ggplot(data = data.frame(
             linewidth = 1) +
   labs(x = "Calendar year", y = "Total population size (millions)", color = "Strategy",
        linetype = "Strategy") +
-  scale_y_continuous(labels = scales::label_number(scale = 1e-6)) +
+  scale_y_continuous(limits = c(280e6, 340e6),
+                     labels = scales::label_number(scale = 1e-6)) +
   theme_minimal() +
   theme(text = element_text(size = 14),
         legend.position = "inside", legend.position.inside = c(0.05, 0.05),
@@ -578,7 +582,8 @@ gg_pop_compare <- ggplot(data = data.frame(
   labs(x = "Calendar year", y = "Total population size (millions)", 
        color = "Population projection",
        linetype = "Population projection") +
-  scale_y_continuous(labels = scales::label_number(scale = 1e-6)) +
+  scale_y_continuous(limits = c(275e6, 400e6),
+                     labels = scales::label_number(scale = 1e-6)) +
   scale_color_discrete(limits = rev) +
   scale_linetype_discrete(limits = rev) +
   theme_minimal() +
@@ -603,6 +608,7 @@ ggplot(data = data.frame(
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Age (in years)", y = "Birth cohort-specific survival", color = "Strategy",
        linetype = "Strategy") +
+  ylim(0, 1) +
   theme_minimal() +
   theme(text = element_text(size = 14),
         legend.position = "inside", legend.position.inside = c(0.05, 0.05),
@@ -623,6 +629,7 @@ ggplot(data = data.frame(
                 linetype = "Treatment"), linewidth = 1) +
   labs(x = "Age (in years)", y = "Period-specific survival", color = "Strategy",
        linetype = "Strategy") +
+  ylim(0, 1) +
   theme_minimal() +
   theme(text = element_text(size = 14),
         legend.position = "inside", legend.position.inside = c(0.05, 0.05),
