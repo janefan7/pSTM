@@ -661,7 +661,7 @@ hexamap((l_out_SoC$m_prev_age - l_out_Trt$m_prev_age) * 100, # absolute differen
         title_text = "",
         scale_units = "Difference in\nage-specific prevalence\n(percentage points)",
         label_size = 0.6)
-dev.off()
+invisible(dev.off())
 
 # Hexamap: age-specific incidence of Sicker state for SoC & Trt
 hexamap(l_out_SoC$m_inc_age * 1000,
@@ -691,4 +691,4 @@ hexamap((l_out_SoC$m_inc_age - l_out_Trt$m_inc_age) * 1000, # absolute differenc
         title_text = "",
         scale_units = "Difference in\nage-specific incidence\n(per 1,000 person-years)",
         label_size = 0.6)
-dev.off()
+invisible(dev.off())
