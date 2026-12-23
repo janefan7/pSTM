@@ -66,7 +66,7 @@ The case study also shows that three modeling choices that are inconsequential o
   - `mort rate.csv`: age-specific mortality rates from US Census Bureau projections, 2023-2100.
   - `pop.csv`: population counts from US Census Bureau projections, 2023-2100.
   - `std2000.csv`: 2000 US Standard Population weights for age standardization, using the 24 age groups defined by the Centers for Disease Control and Prevention and National Center for Health Statistics Master List.
-- `figs/`: figures from the manuscript and README
+- `figs/`: figures saved by the scripts (only `crude_prev.png`, shown in this README, is tracked in git)
 
 ## From the paper to the code
 
