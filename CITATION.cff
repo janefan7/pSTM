@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this code, please cite the article and the software as below."
 type: software
 title: "A Tutorial on Population State-Transition Models in R: Modeling Open Populations by Age and Calendar Year (code)"
-version: 0.1.0
+version: 0.1.1
 license: MIT
 repository-code: "https://github.com/janefan7/pSTM"
 keywords:
@@ -16,32 +16,34 @@ authors:
   - family-names: Fan
     given-names: Jane
     affiliation: "Department of Epidemiology and Population Health, Stanford University School of Medicine, Stanford, California, USA"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0009-0002-9825-1459"
   - family-names: Krijkamp
     given-names: Eline
     affiliation: "Erasmus School of Health Policy and Law, Erasmus University, Rotterdam, Netherlands; Erasmus Centre for Health Economics Rotterdam, Rotterdam, Netherlands"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0003-3970-2205"
   - family-names: Jalal
     given-names: Hawre
     affiliation: "School of Epidemiology and Public Health, Faculty of Medicine, University of Ottawa, Ottawa, Ontario, Canada"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0002-8224-6834"
   - family-names: Pechlivanoglou
     given-names: Petros
     affiliation: "The Hospital for Sick Children, Toronto, Ontario, Canada; Institute of Health Policy, Management and Evaluation, University of Toronto, Toronto, Ontario, Canada"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0001-5090-7936"
   - family-names: Goldhaber-Fiebert
     given-names: Jeremy D.
     affiliation: "Department of Health Policy, Stanford University School of Medicine, Stanford, California, USA; Center for Health Policy, Freeman-Spogli Institute for International Studies, Stanford University, Stanford, California, USA"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0002-4007-5192"
   - family-names: Alarid-Escudero
     given-names: Fernando
     affiliation: "Department of Health Policy, Stanford University School of Medicine, Stanford, California, USA; Center for Health Policy, Freeman-Spogli Institute for International Studies, Stanford University, Stanford, California, USA"
-    # orcid: "https://orcid.org/0000-0000-0000-0000"
+    orcid: "https://orcid.org/0000-0001-5076-1172"
 preferred-citation:
   type: article
   title: "A Tutorial on Population State-Transition Models in R: Modeling Open Populations by Age and Calendar Year"
-  status: submitted
-  # Add the preprint or article DOI here, e.g., doi: "10.xxxx/xxxxx"
+  status: preprint
+  journal: "medRxiv"
+  year: 2026
+  doi: "10.64898/2026.12.23.26371315"
   authors:
     - family-names: Fan
       given-names: Jane
