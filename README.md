@@ -53,7 +53,7 @@ The case study also shows that three modeling choices that are inconsequential o
    source("analysis/pSTM_initialization.R") # burn-in vs. linear initialization
    ```
 
-   `pSTM.R` takes a few seconds, most of it drawing figures, and saves the figure above to `figs/crude_prevalence.png`. The other two scripts reuse its objects and take under a second each.
+   `pSTM.R` takes a few seconds, most of it drawing figures, and saves the figure above to `figs/crude_prev.png`. The other two scripts reuse its objects and take under a second each.
 
 **Repository contents**
 
@@ -104,9 +104,9 @@ This tutorial builds on two earlier tutorials on cohort state-transition models 
 
 <!-- PREPRINT / ARTICLE CITATION -->
 
-Fan J, Krijkamp E, Jalal H, Pechlivanoglou P, Goldhaber-Fiebert JD, Alarid-Escudero F. A Tutorial on Population State-Transition Models in R: Modeling Open Populations by Age and Calendar Year.
+Fan J, Krijkamp E, Jalal H, Pechlivanoglou P, Goldhaber-Fiebert JD, Alarid-Escudero F. 2026. A Tutorial on Population State-Transition Models in R: Modeling Open Populations by Age and Calendar Year. medRxiv. doi: 10.64898/2026.12.23.26371315.
 
-To cite the code, use the metadata in [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button reads it). Version 0.1.0 accompanies the submitted manuscript.
+To cite the code, use the metadata in [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button reads it). Version 0.1.1 accompanies the submitted manuscript.
 
 **Authors.** Jane Fan, Eline Krijkamp, Hawre Jalal, Petros Pechlivanoglou, Jeremy D. Goldhaber-Fiebert, Fernando Alarid-Escudero.
 
